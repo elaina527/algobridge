@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "algobridge",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "repository": "https://github.com/Ljc2003/algobridge",
   "description": "把性能瓶颈转成可独立求解的算法题，用私有测例和工程实测检验优化。Turn performance bottlenecks into testable algorithm problems and validate changes against real workloads.",
   "author": { "name": "AlgoBridge contributors" },

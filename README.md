@@ -4,11 +4,13 @@
 
 把工程里的性能瓶颈抽成一道能独立求解的算法题。先用私有数据验证解法，再回到工程副本，检查真实负载下的收益和代价。
 
-**0.3.0 开发版**　脚本使用 Python 3.9+ 标准库。验证 C++17 题解另需兼容 GCC 的编译器。在线求解需要已登录的 Codex CLI，使用模型额度。插件不注册 MCP 服务或后台任务。
+**[v1.0.0 正式版](https://github.com/Ljc2003/algobridge/releases/tag/v1.0.0)** · [下载插件包](https://github.com/Ljc2003/algobridge/releases/download/v1.0.0/algobridge-1.0.0.zip) · [SHA-256 校验文件](https://github.com/Ljc2003/algobridge/releases/download/v1.0.0/algobridge-1.0.0.zip.sha256)
+
+脚本使用 Python 3.9+ 标准库。验证 C++17 题解另需兼容 GCC 的编译器。在线求解需要已登录的 Codex CLI，使用模型额度。插件不注册 MCP 服务或后台任务。
 
 ## 装好后，直接这样说
 
-按[安装步骤](#安装到-codex)安装 `main` 分支，在新 Codex 对话中使用。v0.1.2 发行包没有独立求解和设置功能。
+按[安装步骤](#安装到-codex)安装正式版，在目标工程新开一个 Codex 对话，粘贴下面的请求。
 
 ```text
 $algobridge:algobridge 帮我找出这个项目最值得优化的计算热点。
@@ -100,10 +102,10 @@ flowchart LR
 
 一个排班程序要计算同时占用的最大工位数。任务在结束时立即释放工位。两个任务首尾相接时，排序算法能否正确复用工位？
 
-使用 Git 克隆当前源码。
+解压正式版插件包并进入 `algobridge` 目录，或用 Git 克隆同一版本。
 
 ```sh
-git clone https://github.com/Ljc2003/algobridge.git
+git clone --branch v1.0.0 --depth 1 https://github.com/Ljc2003/algobridge.git
 cd algobridge
 ```
 
@@ -121,17 +123,17 @@ python -X utf8 -B tools/demo.py
 
 ## 安装到 Codex
 
-需要支持 `codex plugin` 的 Codex CLI。首次安装可以从 GitHub 直接注册插件市场。
+需要支持 `codex plugin` 的 Codex CLI。以下命令从 GitHub 安装固定版本。若已注册旧版市场，先按[卸载步骤](#卸载)移除旧插件及市场，再执行安装。已有的求解数量和模型偏好会保留。
 
 ```sh
-codex plugin marketplace add https://github.com/Ljc2003/algobridge.git --ref main
+codex plugin marketplace add https://github.com/Ljc2003/algobridge.git --ref v1.0.0
 codex plugin add algobridge@algobridge-community
 codex plugin list --marketplace algobridge-community --json
 ```
 
-如果已下载源码，也可将第一行替换为在仓库根目录执行的 `codex plugin marketplace add .`，保留整个目录和隐藏的 `.agents`。两种来源任选其一。若市场固定在旧标签或旧提交，先按下方卸载步骤移除该插件和市场，再用新来源安装。
+也可使用上方的插件包。先核对 ZIP 的 SHA-256，再解压并进入包含 `.agents`、`plugins` 和 `tools` 的目录。将第一行替换为 `codex plugin marketplace add .`，保留整个解压目录和隐藏的 `.agents`。两种来源任选其一。
 
-确认输出中 `installed` 列表下的 `enabled` 为 `true` 且版本为 `0.3.0` 或更高。在目标工程新开一个 Codex 会话，选择 `algobridge:algobridge` 或 `algobridge:settings`。如果还装有独立版 `algobridge`，用带前缀的全名选择插件版。
+确认输出中 `installed` 列表下的 `enabled` 为 `true` 且版本为 `1.0.0`。在目标工程新开一个 Codex 会话，选择 `algobridge:algobridge` 或 `algobridge:settings`。如果还装有独立版 `algobridge`，用带前缀的全名选择插件版。
 
 只想试装时，可在仓库根目录运行 `python -X utf8 -B tools/plugin_smoke.py`。它使用临时的 `CODEX_HOME` 和工作目录，从安装缓存运行示例，随后卸载并检查清理结果。
 

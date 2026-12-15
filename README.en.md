@@ -4,11 +4,13 @@
 
 Turn a performance bottleneck into a standalone algorithm problem. Check proposed solutions against a private oracle, then measure correctness, speed and resource costs on a project copy.
 
-This preview ships two Codex skills and Python 3.9+ standard-library tools. A GCC-compatible compiler is optional for C++17 submissions. The plugin registers no MCP server or background service. Both skills and all reference guides have [English documentation](#documentation). The installed skill entry points and default generated templates remain in Chinese.
+**[Stable release v1.0.0](https://github.com/Ljc2003/algobridge/releases/tag/v1.0.0)** · [Download the plugin](https://github.com/Ljc2003/algobridge/releases/download/v1.0.0/algobridge-1.0.0.zip) · [SHA-256 checksum](https://github.com/Ljc2003/algobridge/releases/download/v1.0.0/algobridge-1.0.0.zip.sha256)
+
+AlgoBridge ships two Codex skills and Python 3.9+ standard-library tools. Verifying C++17 submissions requires a GCC-compatible compiler. The plugin registers no MCP server or background service. Both skills and all reference guides have [English documentation](#documentation). The installed skill entry points and default generated templates remain in Chinese.
 
 ## Independent solutions
 
-Version 0.3.0 is on `main`. The v0.1.2 release predates this workflow. After installation, try the following prompt in your project.
+[Install the stable release](#install-locally), open a new Codex chat in your project and try the following prompt.
 
 > $algobridge:algobridge Find a computational bottleneck. Show me the public problem and solver brief first. Once approved, run independent Codex sessions using my AlgoBridge defaults, review the sources and check them against one frozen suite. Rank correct solutions by elapsed time and peak memory. Explain your choice and leave the project untouched.
 
@@ -85,10 +87,10 @@ Keep the original if the evidence is inconclusive. Show me the report before mer
 
 ## Try the example
 
-Clone the current source tree.
+Extract the plugin ZIP and enter its `algobridge` directory, or clone the same release with Git.
 
 ```sh
-git clone https://github.com/Ljc2003/algobridge.git
+git clone --branch v1.0.0 --depth 1 https://github.com/Ljc2003/algobridge.git
 cd algobridge
 ```
 
@@ -102,17 +104,17 @@ The scheduling example ([English](examples/overlap/statement.en.md) · [Chinese]
 
 ## Install locally
 
-Use a Codex CLI with plugin support. You can register the GitHub repository directly.
+Use a Codex CLI with plugin support. The commands below install the tagged release from GitHub. If you already registered an older version, [remove the plugin and marketplace](#uninstall) before installing. Your solver count and model preferences persist across upgrades.
 
 ```sh
-codex plugin marketplace add https://github.com/Ljc2003/algobridge.git --ref main
+codex plugin marketplace add https://github.com/Ljc2003/algobridge.git --ref v1.0.0
 codex plugin add algobridge@algobridge-community
 codex plugin list --marketplace algobridge-community --json
 ```
 
-If you prefer a local checkout, replace the first command with `codex plugin marketplace add .` from the repository root. Keep the checkout and its hidden `.agents` directory. Choose one source. If your marketplace is pinned to an old tag or commit, [remove the plugin and marketplace](#uninstall) before registering the new source.
+For a local installation, verify the plugin ZIP against the SHA-256 checksum. Extract it and enter the directory containing `.agents`, `plugins` and `tools`. Replace the first command with `codex plugin marketplace add .` and keep the entire directory, including the hidden `.agents` folder. Choose one installation source.
 
-Check the `installed` list for `enabled: true` and version `0.3.0` or later. Start a fresh Codex session in your project and choose `algobridge:algobridge` or `algobridge:settings`. Use the qualified name to distinguish the plugin from a standalone `algobridge` skill. Try this prompt.
+Check the `installed` list for `enabled: true` and version `1.0.0`. Start a fresh Codex session in your project and choose `algobridge:algobridge` or `algobridge:settings`. Use the qualified name to distinguish the plugin from a standalone `algobridge` skill. Try this prompt.
 
 > Review the scheduling hotspot. Turn it into a standalone problem with explicit rules for simultaneous events. Keep traces, the oracle and the acceptance criteria private. Show me the solver package contents before sharing anything.
 

@@ -2,6 +2,12 @@
 
 [简体中文](CHANGELOG.md)
 
+## 1.0.0 · First stable release
+
+- Brings together independent solvers, shared verification, time and peak memory rankings, project comparisons and rollback checks. The default is two solvers. Use `$algobridge:settings` to choose 1–8 solvers and a shared model. Offline imports start no solvers.
+- Includes Chinese and English guides, sample statements and reference templates. The Godot target selection walkthrough labels its simulated results. The desk scheduling demo runs locally and offline.
+- Installation instructions pin the `v1.0.0` tag. Release assets include a plugin ZIP and a SHA-256 checksum. Upgrades preserve existing preferences. For older online workflows, preview again and supply both the ZIP and preview hashes.
+
 ## 0.3.0 · Development
 
 - View or change the number of independent solvers and their shared model with `$algobridge:settings` in Codex. The default is two solvers using the isolated Codex CLI's default model. Preferences live outside the plugin cache. One-off overrides leave them unchanged.
