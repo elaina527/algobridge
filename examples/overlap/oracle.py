@@ -37,3 +37,14 @@ def holdout_cases():
     yield encode([(i, 100 - i) for i in range(40)]), 40
     yield encode([(i, i + 1) for i in reversed(range(45))]), 1
     yield encode([(0, 50)] * 20 + [(50, 99)] * 20), 20
+
+
+def stress_case():
+    # Permutation of consecutive starts. Every interior time has exactly 1,024 tasks.
+    tasks = [((i * 7919) % 200000) for i in range(200000)]
+    return encode([(s, s + 1024) for s in tasks]), 1024
+
+
+def mixed_case():
+    # Touching groups of 100 tasks. Each group releases all desks at the next start.
+    return encode([(t, t + 1) for t in reversed(range(1000)) for _ in range(100)]), 100

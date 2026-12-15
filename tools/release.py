@@ -15,10 +15,11 @@ SKILL_FILES = {
     "SKILL.md", "agents/openai.yaml",
     *("assets/" + f + ".in" for f in ("oracle.py", "private.md", "report.html",
                                        "solve.md", "statement.md")),
-    *("references/" + f + ".md" for f in ("commands", "experiments", "history",
+    *("references/" + f + ".md" for f in ("arena", "commands", "experiments", "history",
                                             "search", "source", "validation")),
     *("scripts/" + f + ".py" for f in """
-        ab_case ab_compare ab_cost ab_lock ab_runtime ab_session ab_stats ab_suite ab_tools
+        ab_bench ab_case ab_compare ab_cost ab_lock ab_runtime ab_session ab_solvers ab_stats ab_suite ab_tools
+        arena arena_checks
         ab_verify bridge evolve handoff history offline_verify portable portable_checks
         report search_checks selftest soak source_checks tune
     """.split()),

@@ -6,9 +6,17 @@ Turn a performance bottleneck into a standalone algorithm problem. Check propose
 
 This preview ships a Codex skill and Python 3.9+ standard-library tools. A GCC-compatible compiler is optional for C++17 submissions. The plugin registers no MCP server or background service. The skill instructions and detailed reference material are in Chinese.
 
+## Four independent solutions
+
+Version 0.2.0 is on `main`. The v0.1.2 release predates this workflow. After installation, try the following prompt in your project.
+
+> $algobridge:algobridge Find a computational bottleneck. Show me the public problem and solver brief first. Once approved, run four independent Codex sessions, review the sources and check them against one frozen suite. Rank correct solutions by elapsed time and peak memory. Explain your choice and leave the project untouched.
+
+Only `arena.py solve --run` starts the four online CLI sessions. It requires a signed-in Codex CLI and consumes model usage. Each session gets a separate temporary directory and the same public problem, with a different optimization focus. Independent sessions can produce similar algorithms. The local coordinator checks reviewed submissions, excludes duplicates and failures, measures accepted solutions sequentially and records a choice or abstention. To avoid model calls, ask for offline import of four existing files instead. See the [workflow](plugins/algobridge/skills/algobridge/references/arena.md) for commands.
+
 ## Try the example
 
-Extract the source package or clone the repository.
+Clone the current source tree.
 
 ```sh
 git clone https://github.com/Ljc2003/algobridge.git

@@ -1,4 +1,4 @@
 interface:
   display_name: "AlgoBridge · 算法桥"
-  short_description: "把工程性能瓶颈抽象成 ACM 题，独立求解、对拍并验证迁回收益"
+  short_description: "从工程热点出题，四路独立求解，比较正确性、耗时与峰值内存"
   default_prompt: "用 $algobridge:algobridge 分析这个瓶颈，输出独立求解用的 ACM 题包、私有校验器和工程验收条件。"

@@ -19,7 +19,8 @@ def smoke(folder, counts=None):
                PYTHONDONTWRITEBYTECODE="1")
     def call(*args, expect=None, tool=CLI):
         p = subprocess.run([sys.executable, "-B", "-X", "utf8", tool, *args],
-                           cwd=folder, env=env, capture_output=True, timeout=30)
+                           cwd=folder, env=env, capture_output=True,
+                           timeout=90 if Path(tool).name == "arena.py" else 30)
         if p.stderr:
             raise RuntimeError(p.stderr.decode("utf-8", "replace")[:500])
         data = json.loads(p.stdout)
@@ -165,6 +166,8 @@ def stress_case(): return '1000000000\\n',500000000500000000
     source_checks.check(folder, call)
     import portable_checks
     portable_checks.check(folder)
+    import arena_checks
+    arena_checks.check(folder, call)
 
 
 def suite_checks(call, folder, case, checker, original, source, code_hash):
