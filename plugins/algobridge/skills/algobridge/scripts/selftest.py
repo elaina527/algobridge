@@ -12,6 +12,9 @@ CLI = Path(__file__).with_name("bridge.py").resolve()
 
 
 def smoke(folder, counts=None):
+    # Windows TEMP may use an 8.3 alias. Match the canonical paths used by the CLI
+    # before passing the same workspace to the in-process journal checks.
+    folder = folder.resolve(strict=True)
     env = dict(os.environ, TMP=str(folder), TEMP=str(folder), TMPDIR=str(folder),
                PYTHONDONTWRITEBYTECODE="1")
     def call(*args, expect=None, tool=CLI):

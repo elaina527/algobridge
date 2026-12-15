@@ -8,7 +8,14 @@ This preview ships a Codex skill and Python 3.9+ standard-library tools. A GCC-c
 
 ## Try the example
 
-From the extracted repository root, run the following command. Codex is optional for this demo.
+Extract the source package or clone the repository.
+
+```sh
+git clone https://github.com/Ljc2003/algobridge.git
+cd algobridge
+```
+
+From the repository root, run the following command. Codex is optional for this demo.
 
 ```sh
 python -X utf8 -B tools/demo.py

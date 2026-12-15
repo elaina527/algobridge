@@ -4,13 +4,20 @@
 
 把工程里的性能瓶颈抽成一道能独立求解的算法题。先用私有数据验证解法，再回到工程副本，检查真实负载下的收益和代价。
 
-**0.1.0 预览版**　一个 Codex 插件，内含一项 Skill 和一组 Python 命令行工具。脚本只依赖 Python 3.9+ 标准库。验证 C++17 题解时另需兼容 GCC 的编译器。插件不注册 MCP 服务、后台任务或网络接口。
+**0.1.1 预览版**　一个 Codex 插件，内含一项 Skill 和一组 Python 命令行工具。脚本只依赖 Python 3.9+ 标准库。验证 C++17 题解时另需兼容 GCC 的编译器。插件不注册 MCP 服务、后台任务或网络接口。
 
 ## 先试一个小问题
 
 一个排班程序要计算同时占用的最大工位数。任务在结束时立即释放工位。两个任务首尾相接时，排序算法能否正确复用工位？
 
-下载并解压发行包，或克隆源码。在含本文件的目录运行以下命令，无需先安装 Codex。
+下载并解压发行包，或使用 Git 克隆源码。
+
+```sh
+git clone https://github.com/Ljc2003/algobridge.git
+cd algobridge
+```
+
+在含本文件的目录运行以下命令，无需先安装 Codex。
 
 ```sh
 python -X utf8 -B tools/demo.py
@@ -71,6 +78,6 @@ codex plugin marketplace remove algobridge-community
 
 ## 验证范围
 
-已在同一台 Windows 机器上用 Python 3.9.12 和 3.12.0 验证。插件加载测试使用 Codex CLI `0.178.0-alpha.5`。其他系统的检查配置见 [CI](.github/workflows/test.yml)。复算已有结果不能说明另一台设备上的实际性能。对具体项目的收益需要在目标环境重测。
+本地安装与加载测试使用 Windows、Python 3.9.12 和 3.12.0、Codex CLI `0.178.0-alpha.5`。[自动化测试](https://github.com/Ljc2003/algobridge/actions/workflows/test.yml)在 Windows、Linux 和 macOS 上检查发行包、合成示例和脚本回归，具体结果以对应提交为准。对具体项目的收益需要在目标环境重测。
 
 [参与开发与构建](CONTRIBUTING.md) · [MIT 许可证](LICENSE)
