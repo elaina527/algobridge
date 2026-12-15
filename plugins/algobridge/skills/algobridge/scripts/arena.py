@@ -1,4 +1,4 @@
-"""Four independent proposals, reviewed verification, resource ranking and a recorded choice."""
+"""Independent proposals, reviewed verification, resource ranking and a recorded choice."""
 import argparse
 import io
 import json
@@ -11,7 +11,8 @@ import zipfile
 sys.dont_write_bytecode = True
 from ab_case import ASSETS, pack
 from ab_runtime import digest, parse_json, read_json
-from ab_solvers import SLOTS, dispatch, save
+import ab_settings
+from ab_solvers import SLOTS, dispatch, prompt, save
 from ab_suite import compiler_path, identity
 
 BRIDGE = Path(__file__).resolve().with_name("bridge.py")
@@ -83,21 +84,35 @@ def load_plan(root):
 
 def collect(args, plan, public):
     directory = args.root / "answers"
+    metadata = {}
     if args.action == "solve":
+        if not 1 <= args.seconds <= 3600:
+            raise ValueError("use 1..3600 seconds")
+        settings = ab_settings.effective(args.count, args.model)
+        count = settings["count"]
+        preview = dict(planned=count, model=settings["model"], package_sha256=plan["package_sha256"],
+                       language=plan["language"], timeout_s=args.seconds,
+                       prompts={s: digest(prompt(s, plan["language"], public).encode())
+                                for s in SLOTS[:count]})
+        pin = digest(json.dumps(preview, sort_keys=True).encode())
         if not args.run:
-            return dict(status="preview", calls=0, planned=4, package_sha256=plan["package_sha256"],
-                        public=public, language=plan["language"], timeout_s=args.seconds)
-        if args.sha256 != plan["package_sha256"] or not 1 <= args.seconds <= 3600:
-            raise ValueError("supply the reviewed ZIP --sha256 and 1..3600 seconds")
-        rows = dispatch(directory, plan["language"], public, args.seconds)
+            return dict(status="preview", calls=0, public=public, preview_sha256=pin, **preview)
+        if args.sha256 != plan["package_sha256"]:
+            raise ValueError("supply the reviewed ZIP --sha256")
+        if args.preview_sha256 != pin:
+            raise ValueError("missing or stale --preview-sha256, preview the count and model again")
+        ab_settings.require_available(settings["model"])
+        rows = dispatch(directory, plan["language"], public, args.seconds, **settings)
+        metadata.update(requested_model=settings["model"], preview_sha256=pin)
     else:
-        if len(args.sources) != 4 or any(p.suffix != "." + plan["language"] for p in args.sources):
-            raise ValueError("provide four single-file sources of the frozen language in A..D order")
+        if not 1 <= len(args.sources) <= len(SLOTS) or any(
+                p.suffix != "." + plan["language"] for p in args.sources):
+            raise ValueError("provide 1..8 single-file sources of the frozen language in A..H order")
         directory.mkdir()
         rows = [save(directory, slot, plan["language"],
                      {"code": p.read_text(encoding="utf-8-sig"), "explanation": "Local import"})
                 for slot, p in zip(SLOTS, args.sources)]
-    result = dict(status="awaiting_review", mode=args.action, slots=rows,
+    result = dict(status="awaiting_review", mode=args.action, count=len(rows), slots=rows, **metadata,
                   plan_sha256=digest((args.root / "plan.json").read_bytes()))
     write(args.root / "submissions.json", result)
     return result
@@ -105,8 +120,12 @@ def collect(args, plan, public):
 
 def submissions(root, plan):
     record = read_json(root / "submissions.json")
-    if (record["plan_sha256"] != digest((root / "plan.json").read_bytes())
-            or [r["slot"] for r in record["slots"]] != list(SLOTS)):
+    # The 0.2.0 format had no count and always contained exactly four slots.
+    count = record.get("count", 4)
+    if (type(count) is not int or not 1 <= count <= len(SLOTS)
+            or record["plan_sha256"] != digest((root / "plan.json").read_bytes())
+            or [r["slot"] for r in record["slots"]] != list(SLOTS[:count])
+            or any(r.get("requested_model") != record.get("requested_model") for r in record["slots"])):
         raise ValueError("plan or roster changed")
     entries = []
     for row in record["slots"]:
@@ -127,7 +146,7 @@ def scorecard(report):
     labels = {"pass": "通过", "failed": "验解失败", "duplicate": "重复源码",
               "timeout": "求解超时", "solver_failed": "求解失败", "not_approved": "未获准运行",
               "duplicate_thread": "会话重复", "measurement_failed": "测量失败"}
-    lines = ["# 四路算法对比", "",
+    lines = [f"# 算法对比（{len(report['candidates'])} 份）", "",
              "| 方案 | 验收 | 各负载中位数之和 (ms) | 耗时名次 | 峰值 (MiB) | 内存名次 |",
              "| --- | --- | ---: | ---: | ---: | ---: |"]
     for slot, item in report["candidates"].items():
@@ -236,6 +255,8 @@ def decide(args, plan, entries):
             if digest(src.read_bytes()) != row["report_sha256"]:
                 raise ValueError("verification report changed")
     if args.select != "none":
+        if args.select not in ranking["candidates"]:
+            raise ValueError("slot unavailable for this batch")
         row = ranking["candidates"][args.select]
         if (row["status"] != "pass" or args.select not in ranking["time_order"]
                 or row["sha256"] != by_slot[args.select]["sha256"]):
@@ -251,6 +272,7 @@ def decide(args, plan, entries):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     subs = cli.add_subparsers(dest="action", required=True)
+    ab_settings.options(subs)
     p = subs.add_parser("prepare", help="pin a reviewed local case and create a public ZIP")
     p.add_argument("case", type=Path)
     p.add_argument("--out", type=Path, required=True)
@@ -264,11 +286,14 @@ def main():
         p = subs.add_parser(name)
         p.add_argument("root", type=Path)
         if name == "solve":
-            p.add_argument("--run", action="store_true", help="authorize four live Codex invocations")
+            p.add_argument("--run", action="store_true", help="authorize the previewed Codex invocations")
+            p.add_argument("--count", type=int, help="override solver count for this batch (1..8)")
+            p.add_argument("--model", help="override Codex model for this batch, or auto")
+            p.add_argument("--preview-sha256", help="reviewed preview digest, required with --run")
             p.add_argument("--seconds", type=int, default=300)
             p.add_argument("--sha256", help="reviewed public ZIP digest")
         elif name == "import":
-            p.add_argument("sources", nargs=4, type=Path)
+            p.add_argument("sources", nargs="+", type=Path)
         elif name == "review":
             p.add_argument("--slot", choices=list(SLOTS))
         elif name == "judge":
@@ -280,6 +305,8 @@ def main():
             p.add_argument("--select", required=True, choices=[*SLOTS, "none"])
             p.add_argument("--reason", required=True)
     args = cli.parse_args()
+    if args.action == "settings":
+        return ab_settings.handle(args)
     if args.action == "prepare":
         return prepare(args)
     args.root = args.root.resolve(strict=True)
@@ -288,6 +315,8 @@ def main():
         return collect(args, plan, public)
     entries = submissions(args.root, plan)
     if args.action == "review":
+        if args.slot and not any(r["slot"] == args.slot for r in entries):
+            raise ValueError("slot unavailable for this batch")
         return [r for r in entries if not args.slot or r["slot"] == args.slot]
     if args.action == "judge":
         return judge(args, plan, suite, entries)

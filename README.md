@@ -4,24 +4,40 @@
 
 把工程里的性能瓶颈抽成一道能独立求解的算法题。先用私有数据验证解法，再回到工程副本，检查真实负载下的收益和代价。
 
-**0.2.0 开发版**　脚本使用 Python 3.9+ 标准库。验证 C++17 题解另需兼容 GCC 的编译器。在线四路求解需要已登录的 Codex CLI，使用模型额度。插件不注册 MCP 服务或后台任务。
+**0.3.0 开发版**　脚本使用 Python 3.9+ 标准库。验证 C++17 题解另需兼容 GCC 的编译器。在线求解需要已登录的 Codex CLI，使用模型额度。插件不注册 MCP 服务或后台任务。
 
 ## 装好后，直接这样说
 
-四路求解随 `main` 分支提供。使用下方[安装步骤](#安装到-codex)安装当前源码，旧版 v0.1.2 发行包没有这个功能。
+按[安装步骤](#安装到-codex)安装 `main` 分支，在新 Codex 对话中使用。v0.1.2 发行包没有独立求解和设置功能。
 
 ```text
 $algobridge:algobridge 帮我找出这个项目最值得优化的计算热点。
 如果适合算法优化，先让我看准备发给求解者的公开题面和要求。
-我确认后，开四个独立 Codex 会话求解。审阅源码，统一验解，
+我确认后，按算法桥设置启动独立 Codex 会话求解。审阅源码，统一验解，
 列出正确性、耗时和峰值内存排名，说明你会选谁以及原因。先别改原工程。
 ```
 
 1. **主 Codex 出题。** 它保留项目映射、校验器和留出数据。你只需检查公开文字是否可以发送。
-2. **四路并行求解。** 确认后，工具启动四个独立的临时 Codex CLI 会话。无需手动开四个窗口。每路一次，不自动重试。四份实现可能使用相同算法。
+2. **独立求解。** 默认启动 2 个独立的临时 Codex CLI 会话。无需手动开窗口。每路一次，不自动重试。不同会话可能采用相同算法。
 3. **主 Codex 验解和选择。** 只有经审阅、通过全部验收的不同源码才参与性能排名。查看 `ranking.md` 的对比表、`ranking.json` 的原始计量和 `decision.json` 的选择理由。证据不足时可全部暂缓。
 
-已有四份源码时，可以直接说「请离线导入这四份题解，使用相同测例验解并排名，不启动额外模型」。若想自己找独立 AI，先让主 Codex 生成题包，在无法访问原工程的新会话中只发送审阅过的 ZIP，再把源码带回原会话。详见[四路求解与决策](plugins/algobridge/skills/algobridge/references/arena.md)。
+已有 1–8 份源码时，可以直接说「请离线导入这些题解，使用相同测例验解并排名，不启动额外模型」。若想自己找独立 AI，先让主 Codex 生成题包，在无法访问原工程的新会话中只发送审阅过的 ZIP，再把源码带回原会话。详见[独立求解与决策](plugins/algobridge/skills/algobridge/references/arena.md)。
+
+## 在 Codex 里设置数量和模型
+
+在对话中输入 `$algobridge:settings 打开设置`，查看当前值和 Codex CLI 返回的可选模型，再告诉它你的选择。也可以直接说下面任意一句。
+
+```text
+$algobridge:settings 查看当前设置
+$algobridge:settings 以后默认启动 3 个 AI
+$algobridge:settings 列出我能用的模型，让我选一个
+$algobridge:settings 模型改为跟随 Codex CLI
+$algobridge:settings 恢复默认设置
+```
+
+- **默认值**为 2 个 AI，可选 1–8 个。所有求解会话共用同一模型。跟随 CLI 时，隔离会话自行选择默认模型，可能与当前主对话不同。可直接指定列表中的完整模型 ID。
+- **只改本次**可说 `$algobridge:algobridge 这次只开 1 个 AI，先预览题面和模型`。预览不会启动求解。保存偏好也不会自动授权发送题目。
+- **跨项目使用**时，同一 Codex 用户目录共用[设置](plugins/algobridge/skills/algobridge/references/settings.md)。升级或移除插件时保留 `$CODEX_HOME/algobridge/settings.json`。主对话模型、Codex 全局配置和历史批次保持原样。
 
 ## 先试一个小问题
 
@@ -56,9 +72,9 @@ codex plugin add algobridge@algobridge-community
 codex plugin list --marketplace algobridge-community --json
 ```
 
-如果已下载源码，也可将第一行替换为在仓库根目录执行的 `codex plugin marketplace add .`，保留整个目录和隐藏的 `.agents`。两种来源任选其一。旧版若固定在 `v0.1.2`，先按下方卸载步骤移除该插件和市场，再用新来源安装。
+如果已下载源码，也可将第一行替换为在仓库根目录执行的 `codex plugin marketplace add .`，保留整个目录和隐藏的 `.agents`。两种来源任选其一。若市场固定在旧标签或旧提交，先按下方卸载步骤移除该插件和市场，再用新来源安装。
 
-确认输出中 `installed` 列表下的 `enabled` 为 `true` 且版本为 `0.2.0` 或更高。在目标工程新开一个 Codex 会话，选择 `algobridge:algobridge`。如果还装有独立版 `algobridge`，用带前缀的全名选择插件版。
+确认输出中 `installed` 列表下的 `enabled` 为 `true` 且版本为 `0.3.0` 或更高。在目标工程新开一个 Codex 会话，选择 `algobridge:algobridge` 或 `algobridge:settings`。如果还装有独立版 `algobridge`，用带前缀的全名选择插件版。
 
 只想试装时，可在仓库根目录运行 `python -X utf8 -B tools/plugin_smoke.py`。它使用临时的 `CODEX_HOME` 和工作目录，从安装缓存运行示例，随后卸载并检查清理结果。
 
@@ -88,7 +104,7 @@ codex plugin marketplace remove algobridge-community
 
 | 目标 | 入口 |
 | --- | --- |
-| 四个新会话、源码审阅、双指标排名和主 Codex 决策 | [arena.py 四路求解](plugins/algobridge/skills/algobridge/references/arena.md) |
+| 独立求解、源码审阅、双指标排名和主 Codex 决策 | [arena.py 独立求解](plugins/algobridge/skills/algobridge/references/arena.md) |
 | 创建题目、检查源码、验解与对照 | [bridge.py 命令](plugins/algobridge/skills/algobridge/references/commands.md) |
 | 固定测例、留出验收、比较多解、评估测量波动 | [实验设计](plugins/algobridge/skills/algobridge/references/experiments.md) |
 | 在预算内搜索参数、估算成本和生成离线 HTML | [搜索与报告](plugins/algobridge/skills/algobridge/references/search.md) |

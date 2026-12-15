@@ -4,15 +4,25 @@
 
 Turn a performance bottleneck into a standalone algorithm problem. Check proposed solutions against a private oracle, then measure correctness, speed and resource costs on a project copy.
 
-This preview ships a Codex skill and Python 3.9+ standard-library tools. A GCC-compatible compiler is optional for C++17 submissions. The plugin registers no MCP server or background service. The skill instructions and detailed reference material are in Chinese.
+This preview ships two Codex skills and Python 3.9+ standard-library tools. A GCC-compatible compiler is optional for C++17 submissions. The plugin registers no MCP server or background service. The skill instructions and detailed reference material are in Chinese.
 
-## Four independent solutions
+## Independent solutions
 
-Version 0.2.0 is on `main`. The v0.1.2 release predates this workflow. After installation, try the following prompt in your project.
+Version 0.3.0 is on `main`. The v0.1.2 release predates this workflow. After installation, try the following prompt in your project.
 
-> $algobridge:algobridge Find a computational bottleneck. Show me the public problem and solver brief first. Once approved, run four independent Codex sessions, review the sources and check them against one frozen suite. Rank correct solutions by elapsed time and peak memory. Explain your choice and leave the project untouched.
+> $algobridge:algobridge Find a computational bottleneck. Show me the public problem and solver brief first. Once approved, run independent Codex sessions using my AlgoBridge defaults, review the sources and check them against one frozen suite. Rank correct solutions by elapsed time and peak memory. Explain your choice and leave the project untouched.
 
-Only `arena.py solve --run` starts the four online CLI sessions. It requires a signed-in Codex CLI and consumes model usage. Each session gets a separate temporary directory and the same public problem, with a different optimization focus. Independent sessions can produce similar algorithms. The local coordinator checks reviewed submissions, excludes duplicates and failures, measures accepted solutions sequentially and records a choice or abstention. To avoid model calls, ask for offline import of four existing files instead. See the [workflow](plugins/algobridge/skills/algobridge/references/arena.md) for commands.
+Only `arena.py solve --run` starts the online CLI sessions. It requires a signed-in Codex CLI and consumes model usage. Each session gets a separate temporary directory and the same public problem, with a different optimization focus. Independent sessions can produce similar algorithms. The local coordinator checks reviewed submissions, excludes duplicates and failures, measures accepted solutions sequentially and records a choice or abstention. To avoid model calls, ask for offline import of 1–8 existing files. See the [workflow](plugins/algobridge/skills/algobridge/references/arena.md) for commands.
+
+## Configure solvers in Codex
+
+Open a new chat and use `$algobridge:settings Show my settings and available models`. Choose 1–8 independent solvers and a shared model ID from the current CLI list. Defaults are **2 solvers** and **auto**. Auto lets the isolated CLI pick its default, which may differ from the main chat model.
+
+- `$algobridge:settings Use 3 solvers by default` saves just the count.
+- `$algobridge:settings Reset to defaults` restores both fields.
+- `$algobridge:algobridge Preview this problem with just 1 solver this time` keeps your saved preferences.
+
+Settings persist across projects and upgrades in `$CODEX_HOME/algobridge/settings.json` (normally `~/.codex/algobridge/settings.json`). They leave global Codex configuration unchanged. Saving or previewing settings starts no solver. Live runs require both the reviewed ZIP and preview hashes. See the [settings guide](plugins/algobridge/skills/algobridge/references/settings.md).
 
 ## Try the example
 

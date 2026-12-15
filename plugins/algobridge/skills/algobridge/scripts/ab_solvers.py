@@ -11,12 +11,16 @@ import time
 from ab_case import MAX_CODE
 from ab_runtime import digest, parse_json
 
-SLOTS = "ABCD"
+SLOTS = "ABCDEFGH"
 FOCUS = dict(zip(SLOTS, (
     "优先简洁、易证明的实现。",
     "优先降低大输入下的运行时间。",
     "优先降低峰值内存和额外分配。",
     "从不同的数据表示出发，重点检查退化输入和边界。",
+    "关注最坏情况下的复杂度，避免依赖输入分布。",
+    "着重分析重复计算和可以复用的中间状态。",
+    "先从小规模反例检验假设，再推导通用解法。",
+    "关注常数开销和数据访问的局部性。",
 )))
 SCHEMA = {"type": "object", "additionalProperties": False,
           "properties": {key: {"type": "string"} for key in ("code", "explanation")},
@@ -43,13 +47,15 @@ def solver_env():
     return {k: v for k, v in os.environ.items() if k.upper() in allow}
 
 
-def invoke(exe, text, seconds):
+def invoke(exe, text, seconds, model):
     with tempfile.TemporaryDirectory(prefix="ab-solver-") as temp:
         root = Path(temp).resolve()
         (root / "schema.json").write_text(json.dumps(SCHEMA), encoding="utf-8")
         cmd = [exe, "exec", "--ephemeral", "--ignore-user-config", "--skip-git-repo-check",
                "--sandbox", "read-only", "--json", "--output-schema", "schema.json",
                "-c", 'web_search="disabled"', "-c", "project_doc_max_bytes=0"]
+        if model != "auto":
+            cmd.extend(["--model", model])
         for feature in ("shell_tool", "unified_exec", "hooks", "plugins", "apps",
                         "memories", "multi_agent"):
             cmd.extend(["--disable", feature])
@@ -107,7 +113,10 @@ def save(directory, slot, language, answer, **metadata):
                 explanation_sha256=digest(explanation.encode()), **metadata)
 
 
-def dispatch(directory, language, public, seconds):
+def dispatch(directory, language, public, seconds, *, count, model):
+    if type(count) is not int or not 1 <= count <= len(SLOTS):
+        raise ValueError("invalid solver count")
+    slots = SLOTS[:count]
     exe = shutil.which("codex")
     if not exe:
         raise ValueError("Codex CLI required for live solvers")
@@ -115,10 +124,10 @@ def dispatch(directory, language, public, seconds):
 
     def job(slot):
         text = prompt(slot, language, public)
-        meta = {"prompt_sha256": digest(text.encode())}
+        meta = {"prompt_sha256": digest(text.encode()), "requested_model": model}
         start = time.monotonic()
         try:
-            thread, result = invoke(exe, text, seconds)
+            thread, result = invoke(exe, text, seconds, model)
             record = save(directory, slot, language, result, thread_sha256=thread)
         except subprocess.TimeoutExpired:
             record = dict(slot=slot, status="timeout")
@@ -129,14 +138,14 @@ def dispatch(directory, language, public, seconds):
         return dict(record, elapsed_s=round(time.monotonic() - start, 3), **meta)
 
     rows = {}
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        for future in as_completed([pool.submit(job, s) for s in SLOTS]):
+    with ThreadPoolExecutor(max_workers=count) as pool:
+        for future in as_completed([pool.submit(job, s) for s in slots]):
             row = future.result()
             rows[row["slot"]] = row
     threads = set()
-    for s in SLOTS:
+    for s in slots:
         key = rows[s].get("thread_sha256")
         if key and key in threads:
             rows[s]["status"] = "duplicate_thread"
         threads.add(key)
-    return [rows[s] for s in SLOTS]
+    return [rows[s] for s in slots]

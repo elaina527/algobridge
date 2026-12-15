@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "algobridge",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "repository": "https://github.com/Ljc2003/algobridge",
   "description": "把性能瓶颈转成可独立求解的算法题，用私有测例和工程实测检验优化。Turn performance bottlenecks into testable algorithm problems and validate changes against real workloads.",
   "author": { "name": "AlgoBridge contributors" },
@@ -11,13 +11,13 @@
     "com.openai": {
       "interface": {
         "displayName": "AlgoBridge · 算法桥",
-        "shortDescription": "从工程热点出题，四路独立求解，比较正确性、耗时和峰值内存",
-        "longDescription": "主 Codex 可组织四个独立求解会话，对审阅后的源码统一验解、测量、记录取舍，再用工程副本验证。需要 Python 3.9+。在线求解另需登录 Codex CLI，会使用模型额度。",
+        "shortDescription": "从工程热点出题，在对话中设置求解 AI 数量和模型，统一验解与排名",
+        "longDescription": "在算法桥设置中选择 1 到 8 个独立求解会话和共用模型。默认 2 个，模型跟随 Codex CLI。主 Codex 审阅源码，统一验解、测量、记录取舍，再用工程副本验证。需要 Python 3.9+。在线求解另需登录 Codex CLI，会使用模型额度。",
         "category": "Productivity",
         "defaultPrompt": [
           "把这个热点抽象成独立算法题，生成公开题包和私有校验器。",
-          "用四路独立求解比较这个热点，先向我展示将要发送的题面。验解后按耗时和内存排名，给出选择理由。",
-          "用已有的测量记录评估收益和资源代价，生成离线报告。"
+          "按算法桥设置独立求解，先展示公开题面、调用次数和模型。验解后按耗时和内存排名，给出选择理由。",
+          "打开算法桥设置，让我选择默认启动几个求解 AI 和使用哪个模型。"
         ]
       }
     }

@@ -5,9 +5,13 @@ from pathlib import Path
 import subprocess
 import sys
 import threading
+from types import SimpleNamespace
+from unittest import TestCase
 from unittest.mock import patch
 
+import ab_settings
 import ab_solvers
+import arena
 from ab_bench import measure, rank
 from ab_runtime import digest, read_json
 
@@ -20,6 +24,7 @@ def fake_solvers(folder, public):
 
     def fake(cmd, cwd, env, input, **kwargs):
         assert cmd[0:2] == ["fake-codex", "exec"] and cmd[-1] == "-"
+        assert "--model" not in cmd
         assert "--ephemeral" in cmd and "--ignore-user-config" in cmd and "read-only" in cmd
         assert "SECRET_TEST" not in env and set(p.name for p in cwd.iterdir()) == {"schema.json"}
         text = input.decode()
@@ -43,9 +48,9 @@ def fake_solvers(folder, public):
     with patch.dict(os.environ, SECRET_TEST="PRIVATE_SENTINEL"), \
             patch.object(ab_solvers.shutil, "which", return_value="fake-codex"), \
             patch.object(ab_solvers.subprocess, "run", side_effect=fake):
-        rows = ab_solvers.dispatch(directory, "py", public, 10)
+        rows = ab_solvers.dispatch(directory, "py", public, 10, count=4, model="auto")
         try:
-            ab_solvers.dispatch(directory, "py", public, 10)
+            ab_solvers.dispatch(directory, "py", public, 10, count=4, model="auto")
         except FileExistsError:
             pass
         else:
@@ -53,6 +58,89 @@ def fake_solvers(folder, public):
     assert sorted(calls) == list("ABCD") and len(set(cwd_seen)) == 4
     assert not any(p.exists() for p in cwd_seen)
     assert [r["status"] for r in rows] == ["submitted", "timeout", "solver_failed", "duplicate_thread"]
+
+
+def settings_checks(folder, plan, public, run, root):
+    defaults = {"count": 2, "model": "auto"}
+    initial = run("settings")
+    assert not initial["saved"] and initial["settings"] == defaults
+    path = Path(initial["path"])
+    assert path == folder / "codex-home" / "algobridge" / "settings.json"
+    run("settings", "set", expect="needs")
+    for value in ("0", "9"):
+        run("settings", "set", "--count", value, expect="1..8")
+    run("settings", "set", "--model", "bad id", expect="model ID")
+    assert not path.exists()
+    run("settings", "set", "--count", "8")
+    assert run("solve", root)["planned"] == 8
+    preview = run("solve", root, "--count", "1", "--model", "auto")
+    assert preview["planned"] == 1 and preview["calls"] == 0
+    assert run("settings", "show")["settings"]["count"] == 8
+    path.write_text('{"count": true, "model": "auto"}', encoding="utf-8")
+    run("solve", root, expect="1..8")
+    assert run("settings", "reset")["settings"] == defaults
+    pages = {None: dict(data=[dict(id="hidden", hidden=True)], nextCursor="2"),
+             "2": dict(data=[dict(id="opaque", model="fixture", isDefault=True)])}
+
+    def request(method, params):
+        assert method == "model/list" and params["includeHidden"] is False
+        return pages[params.get("cursor")]
+
+    models = ab_settings.catalog(request)
+    assert models == [dict(id="fixture", name="fixture", default=True)]
+    reject = TestCase().assertRaisesRegex
+    with reject(ValueError, "pagination"):
+        ab_settings.catalog(lambda *args: pages[None])
+    calls = []
+
+    def fake(cmd, input, **kwargs):
+        assert cmd[0:2] == ["fake-codex", "exec"]
+        assert cmd[cmd.index("--model") + 1] == "fixture"
+        slot, = [s for s, hint in ab_solvers.FOCUS.items() if hint in input.decode()]
+        calls.append(slot)
+        answer = json.dumps(dict(code="print(1)", explanation="test"))
+        events = [dict(type="thread.started", thread_id=slot),
+                  dict(type="item.completed", item=dict(type="agent_message", text=answer)),
+                  dict(type="turn.completed")]
+        return subprocess.CompletedProcess(cmd, 0, "\n".join(map(json.dumps, events)).encode(), b"")
+
+    with patch.dict(os.environ, CODEX_HOME=str(folder / "codex-home")), \
+            patch.object(ab_settings, "list_models", return_value=models) as catalog, \
+            patch.object(ab_solvers.shutil, "which", return_value="fake-codex"), \
+            patch.object(ab_solvers.subprocess, "run", side_effect=fake):
+        with reject(ValueError, "unavailable"):
+            ab_settings.update(count=7, model="hidden")
+        assert ab_settings.effective() == defaults
+        assert ab_settings.update(model="fixture") == dict(defaults, model="fixture")
+        for count in (1, 2, 8):
+            batch = folder / f"mock-{count}"
+            batch.mkdir()
+            (batch / "plan.json").write_bytes((root / "plan.json").read_bytes())
+            ab_settings.update(count=count)
+            args = SimpleNamespace(root=batch, action="solve", run=False, seconds=10,
+                                   model=None, count=None, sha256=plan["package_sha256"])
+            pre = arena.collect(args, plan, public)
+            assert pre["planned"] == count and pre["model"] == "fixture"
+            args.run, args.preview_sha256 = True, pre["preview_sha256"]
+            ab_settings.update(count=3)
+            with reject(ValueError, "stale"):
+                arena.collect(args, plan, public)
+            args.count, args.model = count, "auto"
+            with reject(ValueError, "stale"):
+                arena.collect(args, plan, public)
+            args.model = "fixture"
+            catalog.return_value = []
+            with reject(ValueError, "unavailable"):
+                arena.collect(args, plan, public)
+            assert not calls and not (batch / "answers").exists()
+            catalog.return_value = models
+            actual = arena.collect(args, plan, public)
+            assert actual["requested_model"] == "fixture" and actual["count"] == count
+            assert sorted(calls) == list(ab_solvers.SLOTS[:count])
+            assert all(r["status"] == "submitted" for r in arena.submissions(batch, plan))
+            assert ab_settings.effective()["count"] == 3
+            calls.clear()
+    assert run("settings", "reset")["settings"] == defaults
 
 
 def check(folder, call):
@@ -78,8 +166,10 @@ def holdout_cases(): return ['79013\\n']
     plan = run(*cmd, root)
     preview = run("solve", root)
     assert preview["calls"] == 0 and not (root / "answers").exists()
+    assert preview["planned"] == 2 and preview["model"] == "auto"
     assert set(preview["public"]) == {"statement.md", "solve.md"}
     assert preview["public"]["statement.md"] == statement
+    settings_checks(folder, plan, preview["public"], run, root)
     fake_solvers(folder, preview["public"])
     run("solve", root, "--run", "--sha256", "0" * 64, expect="reviewed ZIP")
     package = root / "public.zip"
@@ -92,7 +182,9 @@ def holdout_cases(): return ['79013\\n']
     bad = b"n=int(input())\nprint(n*2 if n!=79013 else 0)\n"
     wrong.write_bytes(bad)
     other.write_bytes(b"n=int(input())\nprint(n+n)\n")
-    run("import", root, good, wrong, good, other)
+    legacy = run("import", root, good, wrong, good, other)
+    assert legacy.pop("count") == 4
+    (root / "submissions.json").write_text(json.dumps(legacy), encoding="utf-8")
     data = run("review", root)
     pins = [r["slot"] + "=" + r["sha256"] for r in data]
     assert pins[0] == "A=" + digest(good.read_bytes())
@@ -127,8 +219,14 @@ def holdout_cases(): return ['79013\\n']
     run(*args, "--select", "A", expect="FileExistsError")
     other_root = folder / "empty contest"
     run(*cmd, other_root)
-    run("import", other_root, good, good, good, good)
+    run("import", other_root, good, good)
+    run("settings", "set", "--count", "1")
+    assert len(run("review", other_root)) == 2
+    run("review", other_root, "--slot", "C", expect="slot unavailable")
     empty = run("judge", other_root, "--reject-all")
+    assert len(empty["candidates"]) == 2
+    run("decide", other_root, "--sha256", empty["ranking_sha256"], "--select", "H",
+        "--reason", "missing", expect="slot unavailable")
     assert not empty["time_order"] and empty["status"] == "no_eligible_candidate"
     run("decide", other_root, "--sha256", empty["ranking_sha256"], "--select", "none",
         "--reason", "no trusted submissions")

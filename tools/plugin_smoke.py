@@ -92,11 +92,26 @@ def smoke(full):
         listing, = plugin("list", "--marketplace", MARKETPLACE)["installed"]
         if not listing["enabled"] or listing["pluginId"] != PLUGIN_ID:
             raise RuntimeError("plugin disabled or missing")
-        item, = list_skills(codex, cwd, env)
+        items = list_skills(codex, cwd, env)
         skill = installed / "skills/algobridge"
-        if (not item["enabled"] or item["name"] != QUALIFIED
-                or Path(item["path"]).resolve() != skill / "SKILL.md"):
+        expected = {QUALIFIED: skill / "SKILL.md",
+                    "algobridge:settings": installed / "skills/settings/SKILL.md"}
+        if len(items) != 2 or {item["name"]: Path(item["path"]).resolve()
+                               for item in items if item["enabled"]} != expected:
             raise RuntimeError("unexpected skill resolution")
+
+        def settings(*args):
+            proc = subprocess.run([sys.executable, "-X", "utf8", "-B", skill / "scripts/arena.py",
+                                   "settings", *args], cwd=cwd, env=env, check=True,
+                                  capture_output=True, timeout=20)
+            return json.loads(proc.stdout)
+
+        if settings()["saved"] or settings("set", "--count", "3")["calls"] != 0:
+            raise RuntimeError("unexpected initial settings")
+        saved = settings("show")
+        if (saved["settings"] != dict(count=3, model="auto")
+                or Path(saved["path"]) != home / "algobridge/settings.json"):
+            raise RuntimeError("unexpected settings path or values")
         source = ROOT / "plugins/algobridge"
         for src in source.rglob("*"):
             if src.is_file() and "__pycache__" not in src.parts:
@@ -112,6 +127,8 @@ def smoke(full):
                 or list_skills(codex, cwd, env)):
             raise RuntimeError("plugin still loaded after removal")
         plugin("marketplace", "remove", MARKETPLACE)
+        if not Path(saved["path"]).exists():
+            raise RuntimeError("settings removed with the plugin cache")
     print("Plugin removal and isolated home cleanup passed.")
 
 

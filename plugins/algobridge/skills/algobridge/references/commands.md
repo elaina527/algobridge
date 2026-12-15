@@ -1,6 +1,6 @@
 # AlgoBridge 本地工具
 
-脚本只用 Python 3.9+ 标准库。Windows 示例使用 PowerShell。所有命令在项目工作目录执行，`$ab` 指向这次选定的 Skill 副本。命令行使用 `-B` 避免缓存。`bridge.py` 本身不外发材料。另见[四路独立求解](arena.md)，其中 `arena.py solve --run` 会启动四次在线 Codex 求解。
+脚本只用 Python 3.9+ 标准库。Windows 示例使用 PowerShell。所有命令在项目工作目录执行，`$ab` 指向这次选定的 Skill 副本。命令行使用 `-B` 避免缓存。`bridge.py` 本身不外发材料。另见[设置数量与模型](settings.md)和[独立求解](arena.md)。`arena.py solve --run` 按已预览的数量启动在线 Codex 求解。
 
 ```powershell
 # 在插件源码仓库根目录运行。使用已安装的版本时，改为本次加载的 SKILL.md 所在目录。

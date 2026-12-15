@@ -1,0 +1,4 @@
+interface:
+  display_name: "算法桥设置"
+  short_description: "选择算法桥默认启动几个独立求解 AI 和使用哪个 Codex 模型"
+  default_prompt: "用 $algobridge:settings 打开算法桥设置，让我选择默认求解 AI 数量和模型。"

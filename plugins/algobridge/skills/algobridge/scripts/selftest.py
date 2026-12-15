@@ -16,7 +16,7 @@ def smoke(folder, counts=None):
     # before passing the same workspace to the in-process journal checks.
     folder = folder.resolve(strict=True)
     env = dict(os.environ, TMP=str(folder), TEMP=str(folder), TMPDIR=str(folder),
-               PYTHONDONTWRITEBYTECODE="1")
+               PYTHONDONTWRITEBYTECODE="1", CODEX_HOME=str(folder / "codex-home"))
     def call(*args, expect=None, tool=CLI):
         p = subprocess.run([sys.executable, "-B", "-X", "utf8", tool, *args],
                            cwd=folder, env=env, capture_output=True,
