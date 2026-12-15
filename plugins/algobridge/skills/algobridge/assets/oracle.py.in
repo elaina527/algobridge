@@ -1,0 +1,23 @@
+"""Private checker. Keep this implementation independent of proposed fast solutions."""
+import random
+
+
+def oracle(data):
+    """Return whitespace-delimited text, a single integer or a flat tuple of tokens."""
+    raise NotImplementedError("Write a bounded, literal simulator and reject oversized inputs.")
+
+
+def random_case(seed):
+    rng = random.Random(seed)
+    raise NotImplementedError("Use rng for a legal small input. Return one str including a final newline.")
+
+
+# Optional hooks. Omit unused ones.
+# sample_answer(i, data) -> independently derived output for sample i (1-based).
+# edge_cases() -> iterable of small input strings or (data, expected) pairs.
+# holdout_cases() -> separate, deterministic small fixtures for --freeze --holdout.
+# Use a different construction from the working tests. Never send them to solvers.
+# real_cases() -> iterable of (data, expected) from trusted local fixtures for --real.
+# Check the mapping and constraints. Derive expected output from the original trace.
+# stress_case() and mixed_case() -> one (data, expected) each. Derive answers
+# independently by a closed form, a second algorithm or a checked fixture.

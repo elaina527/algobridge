@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "algobridge",
+  "version": "0.1.0",
+  "description": "把性能瓶颈转成可独立求解的算法题，用私有测例和工程实测检验优化。Turn performance bottlenecks into testable algorithm problems and validate changes against real workloads.",
+  "author": { "name": "AlgoBridge contributors" },
+  "license": "MIT",
+  "keywords": ["algorithms", "benchmarking", "optimization", "differential-testing"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "AlgoBridge · 算法桥",
+        "shortDescription": "从工程瓶颈出题，独立验解，再用真实负载验证收益",
+        "longDescription": "用可复现的私有测例验证候选解，按预算比较参数或源码，在副本中复核性能和资源成本，并生成离线报告。需要 Python 3.9 或更高版本。",
+        "category": "Productivity",
+        "defaultPrompt": [
+          "把这个热点抽象成独立算法题，生成公开题包和私有校验器。",
+          "先审阅这份题解，确认可信后用冻结测例验解，定位首个差异。",
+          "用已有的测量记录评估收益和资源代价，生成离线报告。"
+        ]
+      }
+    }
+  }
+}
