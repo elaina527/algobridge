@@ -121,8 +121,15 @@ print(json.dumps({"input": "same", "result": 1 if sys.argv[-2]=="bad" else 2,
     assert limited["stop"] == "launch_budget" and limited["selected"] == spec["start"]
     short, _ = simulate("one", max_trials=1)
     assert short["stop"] == "trial_budget" and short["launches"] == 5
-    expired, _ = simulate("expired", seconds=1e-12)
-    assert expired["stop"] == "time_budget" and expired["launches"] == 0
+    # A real monotonic clock can return the same reading for several calls.
+    # Hit the deadline both at the initial check and just before the launch.
+    for name, readings in (("expired", [10.0]), ("expired-prelaunch", [10.0, 10.5])):
+        with patch.object(tune, "time") as clock:
+            ticks = iter(readings)
+            clock.monotonic.side_effect = lambda: next(ticks, 11.0)
+            expired, _ = simulate(name, seconds=1)
+        assert expired["status"] == "stopped" and expired["stop"] == "time_budget"
+        assert expired["launches"] == 0 and expired["elapsed_s"] == 1
     for problem in ("baseline", "last", "drift", "control"):
         changed, _ = simulate(problem, problem)
         assert changed["status"] == "failed" and changed["selected"] == spec["start"]
