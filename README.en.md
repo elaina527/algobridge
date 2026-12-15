@@ -1,10 +1,10 @@
 # AlgoBridge
 
-[简体中文](README.md) · [Godot walkthrough](#godot-target-selection) · [Offline demo](#try-the-example) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)
+[简体中文](README.md) · [Install](#install-locally) · [Godot walkthrough](#godot-target-selection) · [Offline demo](#try-the-example) · [Documentation](#documentation) · [Security](SECURITY.en.md) · [Contributing](CONTRIBUTING.en.md) · [Changelog](CHANGELOG.en.md) · [MIT](LICENSE)
 
 Turn a performance bottleneck into a standalone algorithm problem. Check proposed solutions against a private oracle, then measure correctness, speed and resource costs on a project copy.
 
-This preview ships two Codex skills and Python 3.9+ standard-library tools. A GCC-compatible compiler is optional for C++17 submissions. The plugin registers no MCP server or background service. The skill instructions and detailed reference material are in Chinese.
+This preview ships two Codex skills and Python 3.9+ standard-library tools. A GCC-compatible compiler is optional for C++17 submissions. The plugin registers no MCP server or background service. Both skills and all reference guides have [English documentation](#documentation). The installed skill entry points and default generated templates remain in Chinese.
 
 ## Independent solutions
 
@@ -12,7 +12,7 @@ Version 0.3.0 is on `main`. The v0.1.2 release predates this workflow. After ins
 
 > $algobridge:algobridge Find a computational bottleneck. Show me the public problem and solver brief first. Once approved, run independent Codex sessions using my AlgoBridge defaults, review the sources and check them against one frozen suite. Rank correct solutions by elapsed time and peak memory. Explain your choice and leave the project untouched.
 
-Only `arena.py solve --run` starts the online CLI sessions. It requires a signed-in Codex CLI and consumes model usage. Each session gets a separate temporary directory and the same public problem, with a different optimization focus. Independent sessions can produce similar algorithms. The local coordinator checks reviewed submissions, excludes duplicates and failures, measures accepted solutions sequentially and records a choice or abstention. To avoid model calls, ask for offline import of 1–8 existing files. See the [workflow](plugins/algobridge/skills/algobridge/references/arena.md) for commands.
+Only `arena.py solve --run` starts the online CLI sessions. It requires a signed-in Codex CLI and consumes model usage. Each session gets a separate temporary directory and the same public problem, with a different optimization focus. Independent sessions can produce similar algorithms. The local coordinator checks reviewed submissions, excludes duplicates and failures, measures accepted solutions sequentially and records a choice or abstention. To avoid model calls, ask for offline import of 1–8 existing files. See the [workflow](plugins/algobridge/skills/algobridge/references/arena.en.md) for commands.
 
 ## Configure solvers in Codex
 
@@ -22,7 +22,7 @@ Open a new chat and use `$algobridge:settings Show my settings and available mod
 - `$algobridge:settings Reset to defaults` restores both fields.
 - `$algobridge:algobridge Preview this problem with just 1 solver this time` keeps your saved preferences.
 
-Settings persist across projects and upgrades in `$CODEX_HOME/algobridge/settings.json` (normally `~/.codex/algobridge/settings.json`). They leave global Codex configuration unchanged. Saving or previewing settings starts no solver. Live runs require both the reviewed ZIP and preview hashes. See the [settings guide](plugins/algobridge/skills/algobridge/references/settings.md).
+Settings persist across projects and upgrades in `$CODEX_HOME/algobridge/settings.json` (normally `~/.codex/algobridge/settings.json`). They leave global Codex configuration unchanged. Saving or previewing settings starts no solver. Live runs require both the reviewed ZIP and preview hashes. See the [settings guide](plugins/algobridge/skills/algobridge/references/settings.en.md).
 
 ## Godot target selection
 
@@ -98,19 +98,21 @@ From the repository root, run the following command. Codex is optional for this 
 python -X utf8 -B tools/demo.py
 ```
 
-The [scheduling example](examples/overlap/statement.md) asks how many desks are needed when a desk can be reused at the exact time a task ends. The demo freezes test inputs, checks that the solver ZIP contains only the statement and instructions, then verifies a sweep-line solution against a small independent oracle. Expect 2 samples, 3 edge cases, 24 generated inputs and 3 holdout cases. All example fixtures are public. Keep real holdout cases private.
+The scheduling example ([English](examples/overlap/statement.en.md) · [Chinese](examples/overlap/statement.md)) asks how many desks are needed when a desk can be reused at the exact time a task ends. The demo freezes test inputs, checks that the solver ZIP contains only the statement and instructions, then verifies a [sweep-line solution](examples/overlap/solution.py) against a [small independent oracle](examples/overlap/oracle.py). The demo uses the original Chinese statement. Both versions have the same constraints and sample data. Expect 2 samples, 3 edge cases, 24 generated inputs and 3 holdout cases. All example fixtures are public. Keep real holdout cases private.
 
 ## Install locally
 
-Use a Codex CLI with plugin support. Review the checkout and retain its hidden `.agents` directory. Run these commands from the directory containing this README.
+Use a Codex CLI with plugin support. You can register the GitHub repository directly.
 
 ```sh
-codex plugin marketplace add .
+codex plugin marketplace add https://github.com/Ljc2003/algobridge.git --ref main
 codex plugin add algobridge@algobridge-community
 codex plugin list --marketplace algobridge-community --json
 ```
 
-Check that the installed plugin is enabled. Keep the checkout as the local marketplace source. Start a fresh Codex session in your project and select `algobridge:algobridge`. Try this prompt.
+If you prefer a local checkout, replace the first command with `codex plugin marketplace add .` from the repository root. Keep the checkout and its hidden `.agents` directory. Choose one source. If your marketplace is pinned to an old tag or commit, [remove the plugin and marketplace](#uninstall) before registering the new source.
+
+Check the `installed` list for `enabled: true` and version `0.3.0` or later. Start a fresh Codex session in your project and choose `algobridge:algobridge` or `algobridge:settings`. Use the qualified name to distinguish the plugin from a standalone `algobridge` skill. Try this prompt.
 
 > Review the scheduling hotspot. Turn it into a standalone problem with explicit rules for simultaneous events. Keep traces, the oracle and the acceptance criteria private. Show me the solver package contents before sharing anything.
 
@@ -123,8 +125,36 @@ codex plugin remove algobridge@algobridge-community
 codex plugin marketplace remove algobridge-community
 ```
 
+## Using AlgoBridge in your project
+
+| Stage | Example request |
+| --- | --- |
+| Find a bottleneck | Review the scheduler profile and input sizes. Estimate how much time we could save by sorting less. Leave the code unchanged for now. |
+| Write the problem | Turn the scheduler into a programming problem. Specify the order of simultaneous events. Keep replays, reference code and acceptance criteria private. Deliver just the solver ZIP. |
+| Verify solutions | Review these two sources first. Run trusted submissions against the same frozen inputs. Report the first mismatch and reserve the holdout for the final versions. |
+| Validate in the project | Try the winner on a copy. Check every assignment, then compare P95 time and peak memory across the original, repeated baseline and candidate. Keep the original if the evidence is inconclusive. |
+
+`pack` includes only `statement.md` and `solve.md`. Review both before sharing. Only live solver runs send the public problem and instructions through Codex CLI. Previews, offline imports and local tests start no solvers.
+
+## Documentation
+
+Start with the [main skill](plugins/algobridge/skills/algobridge/SKILL.en.md) or the [settings skill](plugins/algobridge/skills/settings/SKILL.en.md).
+
+| Task | English guide |
+| --- | --- |
+| Choose a solver count and model, override once or reset | [Settings](plugins/algobridge/skills/algobridge/references/settings.en.md) |
+| Collect solutions, review them, rank results and record a decision | [Independent solvers](plugins/algobridge/skills/algobridge/references/arena.en.md) |
+| Create cases, inspect source, verify and compare | [Local commands](plugins/algobridge/skills/algobridge/references/commands.en.md) |
+| Freeze cases, reserve a holdout and estimate measurement noise | [Experiments](plugins/algobridge/skills/algobridge/references/experiments.en.md) |
+| Search within a budget, estimate costs and generate HTML | [Parameter search and reports](plugins/algobridge/skills/algobridge/references/search.en.md) |
+| Test source in a copy, recover interrupted work and roll back | [Source experiments](plugins/algobridge/skills/algobridge/references/source.en.md) |
+| Review failures, reports and attachment hashes | [Experiment history](plugins/algobridge/skills/algobridge/references/history.en.md) |
+| Run extended tests and recompute results on another device | [Validation and handoff](plugins/algobridge/skills/algobridge/references/validation.en.md) |
+
+**English templates for reference** · [Problem statement](plugins/algobridge/skills/algobridge/assets/statement.en.md.in) · [Solver instructions](plugins/algobridge/skills/algobridge/assets/solve.en.md.in) · [Private notes](plugins/algobridge/skills/algobridge/assets/private.en.md.in)
+
 ## Limits
 
 Review generated text before sharing. Keep project data and experiment artifacts outside this repository. Checkers, submissions, build tools and benchmarks run local code. Use a separate sandbox for untrusted material. Temporary directories and checksums provide no security isolation.
 
-Local testing used Windows, Python 3.9.12 and 3.12.0, and Codex CLI `0.178.0-alpha.5`. Performance evidence is specific to the measured workload and machine. Repeat measurements on the deployment target.
+Local testing used Windows, Python 3.9.12 and 3.12.0, and Codex CLI `0.178.0-alpha.5`. [CI](https://github.com/Ljc2003/algobridge/actions/workflows/test.yml) checks the source archive, synthetic demo and regression suite on Windows, Linux and macOS. See the run for each commit. Performance evidence is specific to the measured workload and machine. Repeat measurements on the deployment target.

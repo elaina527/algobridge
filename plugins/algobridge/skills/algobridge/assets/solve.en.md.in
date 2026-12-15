@@ -1,0 +1,11 @@
+# Independent solution request
+
+Solve the problem using only the accompanying statement.md. Each input contains one case. If the statement is ambiguous or the constraints conflict, give a minimal counterexample and explain your interpretation first.
+
+Submit the following materials.
+
+- A single compilable C++17 file named solution.cpp. Read only from standard input and write to standard output. If the statement explicitly requires another language, follow the statement.
+- An explanation of the algorithm, its key invariants, a correctness proof, worst-case time and space complexity, integer bounds and recursion depth.
+- Several inputs that defeat plausible but incorrect approaches, with expected outputs. Distinguish tests you ran from results you inferred.
+
+For alternative solutions, give each approach's assumptions, costs and scope.

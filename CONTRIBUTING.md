@@ -1,5 +1,7 @@
 # 参与开发
 
+[English](CONTRIBUTING.en.md)
+
 在含 `.agents`、`plugins` 和 `tools` 的仓库根目录工作。主要实现位于 [Skill](plugins/algobridge/skills/algobridge/SKILL.md)，插件入口是 [plugin.json](plugins/algobridge/plugin.json)。工具仅使用 Python 标准库。请保持 Python 3.9 兼容，并将源码保存为无 BOM 的 UTF-8 和 LF。
 
 ## 变更与验证

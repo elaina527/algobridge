@@ -12,11 +12,13 @@ PLUGIN = "plugins/algobridge"
 SKILL = PLUGIN + "/skills/algobridge"
 MARKET = ".agents/plugins/marketplace.json"
 SKILL_FILES = {
-    "SKILL.md", "agents/openai.yaml",
+    "SKILL.md", "SKILL.en.md", "agents/openai.yaml",
     *("assets/" + f + ".in" for f in ("oracle.py", "private.md", "report.html",
                                        "solve.md", "statement.md")),
-    *("references/" + f + ".md" for f in ("arena", "commands", "experiments", "history",
-                                            "search", "settings", "source", "validation")),
+    *("assets/" + f + ".en.md.in" for f in ("private", "solve", "statement")),
+    *("references/" + f + suffix for f in ("arena", "commands", "experiments", "history",
+                                           "search", "settings", "source", "validation")
+      for suffix in (".md", ".en.md")),
     *("scripts/" + f + ".py" for f in """
         ab_bench ab_case ab_compare ab_cost ab_lock ab_runtime ab_session ab_solvers ab_stats ab_suite ab_tools
         ab_settings arena arena_checks
@@ -26,11 +28,14 @@ SKILL_FILES = {
 }
 FILES = {
     ".gitattributes", ".gitignore", ".github/workflows/test.yml", MARKET,
-    "README.md", "README.en.md", "CHANGELOG.md", "CONTRIBUTING.md", "LICENSE", "SECURITY.md",
+    "README.md", "README.en.md", "CHANGELOG.md", "CHANGELOG.en.md", "LICENSE",
+    "CONTRIBUTING.md", "CONTRIBUTING.en.md", "SECURITY.md", "SECURITY.en.md",
     "examples/overlap/oracle.py", "examples/overlap/solution.py", "examples/overlap/statement.md",
+    "examples/overlap/statement.en.md",
     "tools/demo.py", "tools/plugin_smoke.py", "tools/release.py", PLUGIN + "/plugin.json",
     PLUGIN + "/LICENSE",
-    PLUGIN + "/skills/settings/SKILL.md", PLUGIN + "/skills/settings/agents/openai.yaml",
+    PLUGIN + "/skills/settings/SKILL.md", PLUGIN + "/skills/settings/SKILL.en.md",
+    PLUGIN + "/skills/settings/agents/openai.yaml",
     *(SKILL + "/" + f for f in SKILL_FILES),
 }
 

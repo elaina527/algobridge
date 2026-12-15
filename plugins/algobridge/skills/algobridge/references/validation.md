@@ -1,5 +1,7 @@
 # 连续验证与跨设备复算
 
+[English](validation.en.md)
+
 ## 连续运行
 
 用户需要检查多轮稳定性时，先审阅本 Skill 自测代码。以下命令以 PowerShell 为例，`$s` 是本 Skill 的 `scripts` 目录。输出目录需存在，日志使用新路径。省略 `--run` 只预览。

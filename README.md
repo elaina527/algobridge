@@ -117,7 +117,7 @@ python -X utf8 -B tools/demo.py
 {"status": "pass", "public": ["statement.md", "solve.md"], "samples": 2, "edges": 3, "random": 24, "holdout": 3}
 ```
 
-示例在临时目录里建题、冻结测例、打包、读取题解并锁定源码指纹。它核对交付文件的内容，用[小规模枚举](examples/overlap/oracle.py)对拍[扫描线解法](examples/overlap/solution.py)，完成后清理临时目录。为方便学习，[题面](examples/overlap/statement.md)和所有合成数据均在仓库内可见。真实验收要另留求解者没看过的数据。
+示例在临时目录里建题、冻结测例、打包、读取题解并锁定源码指纹。它核对交付文件的内容，用[小规模枚举](examples/overlap/oracle.py)对拍[扫描线解法](examples/overlap/solution.py)，完成后清理临时目录。为方便学习，[中文题面](examples/overlap/statement.md)、[英文题面](examples/overlap/statement.en.md)和所有合成数据均在仓库内可见。真实验收要另留求解者没看过的数据。
 
 ## 安装到 Codex
 
@@ -158,6 +158,8 @@ codex plugin marketplace remove algobridge-community
 **执行边界**　校验器、候选程序和基准命令都可能执行本机代码。运行前审阅。对来源不可信的代码，先使用隔离的测试环境。临时目录、哈希和超时控制都无法阻止恶意程序访问本机资源。
 
 ## 工具索引
+
+[主 Skill](plugins/algobridge/skills/algobridge/SKILL.md) · [设置入口](plugins/algobridge/skills/settings/SKILL.md) · [English documentation](README.en.md#documentation)
 
 | 目标 | 入口 |
 | --- | --- |

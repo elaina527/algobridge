@@ -1,0 +1,38 @@
+# Private engineering notes for integration
+
+## Evidence and objectives
+
+- Scenario, version, input hashes, random seeds and reproduction commands
+- Hotspot call count, exclusive time, share of runtime and upper bound on savings
+- Metrics and acceptance criteria that matter to the user, typical and extreme workloads
+- Primary metric, minimum gain, regression limits, initial and maximum measurement rounds
+- Tunable parameters, initial configuration, maximum consecutive rounds without improvement, total process and time budgets
+- One-time and per-use costs outside the measurements, expected uses, maintenance hours and basis for each estimate
+
+## Map the project to the problem
+
+| Project object or operation | Problem variable | Actual range and stress limits | Omitted behavior and costs |
+|---|---|---|---|
+| | | | |
+
+- Information available at decision time and information known only from replay
+- State, order, rounding, reentrancy and stopping conditions that must be observable at each step
+- Checks on the real input mapping, private replay sources, independent validation and counterexamples
+- SHA-256 digests of the statement and public ZIP delivered to solvers, effect of revisions on candidates and retests
+- Frozen manifest hash, checker and toolchain, independent sources for development and holdout cases
+
+## Map solutions back to the project
+
+| Candidate and hash | Reusable idea | Unmet assumptions | Failure detection and fallback | Verification result |
+|---|---|---|---|---|
+| | | | | |
+
+## Acceptance record
+
+- Whether baseline and candidate used identical inputs and agreed at each step
+- Final candidate hash, development and acceptance reports, whether holdout results informed changes
+- Repeated baseline noise, primary gain interval, regression violations and budget exhaustion
+- Per-round local cost, end-to-end time, tail latency and memory readings, private archive path and recomputation results
+- Evidence for keeping, undoing or testing further, limits of applicability and the next falsifiable hypothesis
+- Private history.jsonl path, last verified head, immutable attachments for each round and baseline recovery procedure
+- Gain and worst regression in independent confirmation, estimated break-even count, baseline recheck, recommended configuration and private HTML report path

@@ -1,5 +1,7 @@
 # 更新记录
 
+[English](CHANGELOG.en.md)
+
 ## 0.3.0 · 开发版
 
 - 在 Codex 中用 `$algobridge:settings` 查看和修改独立求解 AI 数量与共用模型。默认 2 个，模型跟随隔离的 Codex CLI。偏好保存在插件缓存外，单次覆盖不会改写默认值。
