@@ -4,7 +4,7 @@
 
 把工程里的性能瓶颈抽成一道能独立求解的算法题。先用私有数据验证解法，再回到工程副本，检查真实负载下的收益和代价。
 
-**[v1.0.0 正式版](https://github.com/Ljc2003/algobridge/releases/tag/v1.0.0)** · [下载插件包](https://github.com/Ljc2003/algobridge/releases/download/v1.0.0/algobridge-1.0.0.zip) · [SHA-256 校验文件](https://github.com/Ljc2003/algobridge/releases/download/v1.0.0/algobridge-1.0.0.zip.sha256)
+**[v1.0.0 正式版](https://github.com/elaina527/algobridge/releases/tag/v1.0.0)** · [下载插件包](https://github.com/elaina527/algobridge/releases/download/v1.0.0/algobridge-1.0.0.zip) · [SHA-256 校验文件](https://github.com/elaina527/algobridge/releases/download/v1.0.0/algobridge-1.0.0.zip.sha256)
 
 脚本使用 Python 3.9+ 标准库。验证 C++17 题解另需兼容 GCC 的编译器。在线求解需要已登录的 Codex CLI，使用模型额度。插件不注册 MCP 服务或后台任务。
 
@@ -105,7 +105,7 @@ flowchart LR
 解压正式版插件包并进入 `algobridge` 目录，或用 Git 克隆同一版本。
 
 ```sh
-git clone --branch v1.0.0 --depth 1 https://github.com/Ljc2003/algobridge.git
+git clone --branch v1.0.0 --depth 1 https://github.com/elaina527/algobridge.git
 cd algobridge
 ```
 
@@ -126,7 +126,7 @@ python -X utf8 -B tools/demo.py
 需要支持 `codex plugin` 的 Codex CLI。以下命令从 GitHub 安装固定版本。若已注册旧版市场，先按[卸载步骤](#卸载)移除旧插件及市场，再执行安装。已有的求解数量和模型偏好会保留。
 
 ```sh
-codex plugin marketplace add https://github.com/Ljc2003/algobridge.git --ref v1.0.0
+codex plugin marketplace add https://github.com/elaina527/algobridge.git --ref v1.0.0
 codex plugin add algobridge@algobridge-community
 codex plugin list --marketplace algobridge-community --json
 ```
@@ -175,6 +175,6 @@ codex plugin marketplace remove algobridge-community
 
 ## 验证范围
 
-本地安装与加载测试使用 Windows、Python 3.9.12 和 3.12.0、Codex CLI `0.178.0-alpha.5`。[自动化测试](https://github.com/Ljc2003/algobridge/actions/workflows/test.yml)在 Windows、Linux 和 macOS 上检查发行包、合成示例和脚本回归，具体结果以对应提交为准。对具体项目的收益需要在目标环境重测。
+本地安装与加载测试使用 Windows、Python 3.9.12 和 3.12.0、Codex CLI `0.178.0-alpha.5`。[自动化测试](https://github.com/elaina527/algobridge/actions/workflows/test.yml)在 Windows、Linux 和 macOS 上检查发行包、合成示例和脚本回归，具体结果以对应提交为准。对具体项目的收益需要在目标环境重测。
 
 [参与开发与构建](CONTRIBUTING.md) · [MIT 许可证](LICENSE)

@@ -2,6 +2,10 @@
 
 [English](CHANGELOG.en.md)
 
+## 1.0.1 · 未发布
+
+- 仓库地址已更新为 [elaina527/algobridge](https://github.com/elaina527/algobridge)。插件清单、安装命令、下载链接和持续集成链接已同步更新。正式版安装仍固定到 `v1.0.0`。
+
 ## 1.0.0 · 首个正式版
 
 - 汇集独立求解、统一验解、耗时与峰值内存排名、工程对照和回退验证。默认 2 个求解 AI，可用 `$algobridge:settings` 选择 1–8 个及共用模型。离线导入已有题解不启动求解 AI。

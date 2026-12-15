@@ -4,7 +4,7 @@
 
 Turn a performance bottleneck into a standalone algorithm problem. Check proposed solutions against a private oracle, then measure correctness, speed and resource costs on a project copy.
 
-**[Stable release v1.0.0](https://github.com/Ljc2003/algobridge/releases/tag/v1.0.0)** · [Download the plugin](https://github.com/Ljc2003/algobridge/releases/download/v1.0.0/algobridge-1.0.0.zip) · [SHA-256 checksum](https://github.com/Ljc2003/algobridge/releases/download/v1.0.0/algobridge-1.0.0.zip.sha256)
+**[Stable release v1.0.0](https://github.com/elaina527/algobridge/releases/tag/v1.0.0)** · [Download the plugin](https://github.com/elaina527/algobridge/releases/download/v1.0.0/algobridge-1.0.0.zip) · [SHA-256 checksum](https://github.com/elaina527/algobridge/releases/download/v1.0.0/algobridge-1.0.0.zip.sha256)
 
 AlgoBridge ships two Codex skills and Python 3.9+ standard-library tools. Verifying C++17 submissions requires a GCC-compatible compiler. The plugin registers no MCP server or background service. Both skills and all reference guides have [English documentation](#documentation). The installed skill entry points and default generated templates remain in Chinese.
 
@@ -90,7 +90,7 @@ Keep the original if the evidence is inconclusive. Show me the report before mer
 Extract the plugin ZIP and enter its `algobridge` directory, or clone the same release with Git.
 
 ```sh
-git clone --branch v1.0.0 --depth 1 https://github.com/Ljc2003/algobridge.git
+git clone --branch v1.0.0 --depth 1 https://github.com/elaina527/algobridge.git
 cd algobridge
 ```
 
@@ -107,7 +107,7 @@ The scheduling example ([English](examples/overlap/statement.en.md) · [Chinese]
 Use a Codex CLI with plugin support. The commands below install the tagged release from GitHub. If you already registered an older version, [remove the plugin and marketplace](#uninstall) before installing. Your solver count and model preferences persist across upgrades.
 
 ```sh
-codex plugin marketplace add https://github.com/Ljc2003/algobridge.git --ref v1.0.0
+codex plugin marketplace add https://github.com/elaina527/algobridge.git --ref v1.0.0
 codex plugin add algobridge@algobridge-community
 codex plugin list --marketplace algobridge-community --json
 ```
@@ -159,4 +159,4 @@ Start with the [main skill](plugins/algobridge/skills/algobridge/SKILL.en.md) or
 
 Review generated text before sharing. Keep project data and experiment artifacts outside this repository. Checkers, submissions, build tools and benchmarks run local code. Use a separate sandbox for untrusted material. Temporary directories and checksums provide no security isolation.
 
-Local testing used Windows, Python 3.9.12 and 3.12.0, and Codex CLI `0.178.0-alpha.5`. [CI](https://github.com/Ljc2003/algobridge/actions/workflows/test.yml) checks the source archive, synthetic demo and regression suite on Windows, Linux and macOS. See the run for each commit. Performance evidence is specific to the measured workload and machine. Repeat measurements on the deployment target.
+Local testing used Windows, Python 3.9.12 and 3.12.0, and Codex CLI `0.178.0-alpha.5`. [CI](https://github.com/elaina527/algobridge/actions/workflows/test.yml) checks the source archive, synthetic demo and regression suite on Windows, Linux and macOS. See the run for each commit. Performance evidence is specific to the measured workload and machine. Repeat measurements on the deployment target.

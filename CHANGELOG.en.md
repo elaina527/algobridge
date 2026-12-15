@@ -2,6 +2,10 @@
 
 [简体中文](CHANGELOG.md)
 
+## 1.0.1 · Unreleased
+
+- Updated the plugin manifest, installation commands, download links and CI links to use [elaina527/algobridge](https://github.com/elaina527/algobridge). Stable installs remain pinned to `v1.0.0`.
+
 ## 1.0.0 · First stable release
 
 - Brings together independent solvers, shared verification, time and peak memory rankings, project comparisons and rollback checks. The default is two solvers. Use `$algobridge:settings` to choose 1–8 solvers and a shared model. Offline imports start no solvers.
