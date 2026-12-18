@@ -1,4 +1,20 @@
-# Private engineering notes for integration
+# Private engineering notes for the main session
+
+## Independent optimization review
+
+- Candidate hotspot, measurements, primary metric, recent comparable gains and reasons for review
+- Work previously considered unavoidable, any lower bound and assumptions, constraints imposed by implementation choices
+- Replaceable steps and required output, event order, information availability and resource limits
+- Public text checked for baseline algorithms, data structures, history, failed approaches and claims of optimality
+- Decision to proceed or defer, supporting evidence, budget and any independent batch already run on this statement
+- Compare candidates with the baseline, including eliminated work, added costs, real workload gains and unresolved questions
+
+## Before drafting the problem
+
+- Assumed solver level (default expert, Codeforces 3000+ as a reference only), overrides and tool limits
+- Total work of a straightforward solution under typical and peak loads, most expensive repeated work
+- Costs or exploitable structure lost in the simplest formulation, rules retained and implementation choices left open
+- Workloads that distinguish algorithms, costs included and independent checks, separating real inputs from stress tests
 
 ## Evidence and objectives
 

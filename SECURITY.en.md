@@ -11,7 +11,9 @@
 
 ## What you can share
 
-Selecting a model or solver count grants no permission to start a run. Listing models uses the local Codex CLI without sending the problem. `arena.py solve` previews the batch. Adding `--run` with the reviewed ZIP and preview hashes launches 1–8 solver processes under your current Codex CLI login and consumes usage. Review the public problem and solver instructions before sending them.
+**Automatic solving is the default from 1.2.0 onward.** For AlgoBridge optimization requests the main session can send the problem after checking the sanitized text and budget, using your current Codex CLI login and usage allowance. This includes upgrades from count/model-only settings. Choose confirm mode to review each batch yourself, or manual mode to keep preparation local. Editing settings and listing models send no problem text.
+
+`arena.py solve` previews the batch. Online execution requires `--run` with the reviewed ZIP and preview hashes and starts 1–8 solver processes. Confirm mode also requires the caller to pass `--confirmed` after user approval. The script cannot independently verify approval in chat. Manual mode blocks online execution.
 
 Empty working directories, a read-only sandbox and tool restrictions reduce accidental access. They cannot guarantee physical isolation. For stronger separation, transfer only the public ZIP and import the source offline. Review candidates before running them. Only resume an experiment from a trusted directory.
 

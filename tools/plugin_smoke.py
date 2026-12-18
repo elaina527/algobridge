@@ -106,12 +106,18 @@ def smoke(full):
                                   capture_output=True, timeout=20)
             return json.loads(proc.stdout)
 
-        if settings()["saved"] or settings("set", "--count", "3")["calls"] != 0:
+        initial = settings()
+        if initial["saved"] or initial["settings"]["mode"] != "auto":
             raise RuntimeError("unexpected initial settings")
+        if settings("set", "--count", "3", "--mode", "confirm")["calls"] != 0:
+            raise RuntimeError("settings started a solver")
         saved = settings("show")
-        if (saved["settings"] != dict(count=3, model="auto")
+        if (saved["settings"] != dict(count=3, model="auto", mode="confirm")
                 or Path(saved["path"]) != home / "algobridge/settings.json"):
             raise RuntimeError("unexpected settings path or values")
+        if (settings("set", "--mode", "manual")["settings"]["mode"] != "manual"
+                or settings("reset")["settings"] != initial["settings"]):
+            raise RuntimeError("solver mode switch or reset failed")
         source = ROOT / "plugins/algobridge"
         for src in source.rglob("*"):
             if src.is_file() and "__pycache__" not in src.parts:

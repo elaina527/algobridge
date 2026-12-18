@@ -37,15 +37,21 @@ def smoke(folder, counts=None):
 
     case = folder / "01 example"
     call("new", case)
+    notes = (case / "private.md").read_text(encoding="utf-8")
+    assert "Codeforces 3000+" in notes
     call("new", case, expect="FileExistsError")
     call("pack", case, "--out", "public.zip", expect="template")
     statement = case / "statement.md"
+    template = statement.read_text(encoding="utf-8")
+    assert "[[AB_OPTIMIZATION_GOAL]]" in template and "Codeforces" not in template
     public = "# Batch scores: sum 1 through n\n## Sample 1\n```text\n5\n```\n```text\n15\n```\n"
+    statement.write_text(public + "[[AB_OPTIMIZATION_GOAL]]", encoding="utf-8")
+    call("pack", case, "--out", "public.zip", expect="template")
     for path in ["res://scene/game.gd", "file:///tmp/key", "C:/data/scores.csv"]:
         statement.write_text(public + path, encoding="utf-8")
         call("pack", case, "--out", "public.zip", expect="possible local path")
     statement.write_text(public, encoding="utf-8")
-    (case / "private.md").write_text("PRIVATE_SENTINEL", encoding="utf-8")
+    (case / "private.md").write_text(notes + "\nPRIVATE_SENTINEL", encoding="utf-8")
     (case / "oracle.py").write_text("""
 def random_case(seed): return str(seed%90 + 10)+'\\n'
 def oracle(data): return sum(range(1,int(data)+1))
@@ -57,6 +63,7 @@ def stress_case(): return '1000000000\\n',500000000500000000
     with zipfile.ZipFile(folder / "public.zip") as z:
         assert set(z.namelist()) == {"statement.md", "solve.md"}
         assert all(b"PRIVATE_SENTINEL" not in z.read(n) for n in z.namelist())
+        assert all(b"Codeforces" not in z.read(n) for n in z.namelist())
     with zipfile.ZipFile(folder / "returned.zip", "x") as z:
         z.writestr("nested/reply.md", "Text\n```python\nn=int(input())\nprint(n*(n+1)//2)\n```\n")
         z.writestr("nested/not-extracted.py", "raise Exception()")

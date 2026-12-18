@@ -60,22 +60,121 @@ def fake_solvers(folder, public):
     assert [r["status"] for r in rows] == ["submitted", "timeout", "solver_failed", "duplicate_thread"]
 
 
+def reassessment_checks(folder, call, run):
+    def check(*args):
+        result = run("brief", *args)
+        assert result["calls"] == 0
+        return result["independent_review"]
+
+    assert not check()["recommended"]
+    for reason in ("hotspot", "scaling", "repeated-work", "unproven-limit", "requested"):
+        review = check("--signal", reason, "--signal", reason)
+        assert review["recommended"] and review["triggers"] == [reason]
+    for gains in (("5",), ("10", "4"), ("3", "4", "10")):
+        assert not check("--gains-pct", *gains)["recommended"]
+    for mode, count in (("manual", 0), ("confirm", 2), ("auto", 2)):
+        result = run("brief", "--mode", mode, "--signal", "repeated-work",
+                     "--gains-pct", "14", "9.99", "-1")
+        assert result["independent_review"]["triggers"] == ["repeated-work", "plateau"]
+        assert result["calls"] == 0 and result["planned"] == count and result["solver_mode"] == mode
+    run("brief", "--gains-pct", "nan", "2", expect="finite gain")
+    run("brief", "--expect-head", "0"*64, expect="requires --history")
+
+    log = folder / "private-reviews.jsonl"
+    def record(name, ms, workload="same", direction="lower"):
+        target, report = folder / (name + "-plan.json"), folder / (name + "-metrics.json")
+        old = dict(trace=workload, ms=100)
+        plan = dict(invariants=["trace"], metrics={"ms": direction}, control={"primary": "ms"},
+                    rounds=8, pairs=[[old, dict(old, ms=ms), old]] * 8)
+        target.write_text(json.dumps(plan), encoding="utf-8")
+        call("compare", target, "--out", report)
+        return call("add", log, "--hypothesis", "PRIVATE_SENTINEL", "--reason", "private notes",
+                    "--decision", "defer", "--report", report, "--artifact", target,
+                    tool=Path(__file__).with_name("history.py"))["head"]
+
+    record("first", 96)
+    head = record("replay", 96)
+    assert check("--history", log, "--expect-head", head)["recent_gains_pct"] == [4]
+    new = record("second", 93)
+    run("brief", "--history", log, "--expect-head", head, expect="unexpected journal head")
+    review = check("--history", log)
+    assert review["journal_head"] == new and review["triggers"] == ["plateau"]
+    assert review["recent_gains_pct"] == [4, 7] and "PRIVATE_SENTINEL" not in json.dumps(review)
+    audited = call("check", log, "--expect-head", new, tool=Path(__file__).with_name("history.py"))
+    assert audited["independent_review"] == review
+    record("different", 91, workload="other")
+    assert check("--history", log)["recent_gains_pct"] == [9]
+    record("reverse", 102, workload="other", direction="higher")
+    assert not check("--history", log)["recommended"]
+    (folder / "first-plan.json").write_bytes(b"{}")
+    run("brief", "--history", log, expect="evidence changed")
+
+
+def mode_checks(path, run, root):
+    legacy = b'{"count": 4, "model": "fixture"}'
+    path.write_bytes(legacy)
+    assert run("settings", "show")["settings"] == dict(count=4, model="fixture", mode="auto")
+    assert path.read_bytes() == legacy
+    auto = run("solve", root)
+    assert auto["next_action"] == "review_and_run" and auto["planned"] == 4 and auto["calls"] == 0
+    confirm = run("settings", "set", "--mode", "confirm")
+    assert confirm["settings"] == dict(count=4, model="fixture", mode="confirm")
+    assert run("brief")["next_action"] == "ask_user"
+    pending = run("solve", root)
+    assert pending["solver_mode"] == "confirm" and pending["calls"] == 0
+    assert pending["preview_sha256"] != auto["preview_sha256"]
+    run("solve", root, "--confirmed", expect="only valid with --run")
+    assert run("settings", "set", "--count", "3")["settings"]["mode"] == "confirm"
+    run("settings", "set", "--mode", "manual", "--model", "auto")
+    manual = run("solve", root)
+    assert manual["planned"] == 0 and not manual["prompts"] and manual["next_action"] == "handoff"
+    assert run("brief")["planned"] == 0
+    assert run("brief", "--mode", "confirm")["planned"] == 3
+    once = run("solve", root, "--mode", "auto", "--count", "1")
+    assert once["solver_mode"] == "auto" and once["planned"] == 1 and once["calls"] == 0
+    assert run("settings")["settings"] == dict(mode="manual", count=3, model="auto")
+    run("solve", root, "--run", "--confirmed", expect="manual mode")
+    assert not (root / "answers").exists()
+    run("settings", "set", "--mode", "auto")
+    assert read_json(path) == dict(count=3, model="auto")
+    for bad, error in [('{"count": 2, "model": "auto", "mode": "unknown"}', "mode must be"),
+                       ('{"count": 2, "mode": "auto"}', "invalid AlgoBridge settings"),
+                       ('{"count": 2, "model": "auto", "extra": 1}', "invalid AlgoBridge settings")]:
+        path.write_text(bad, encoding="utf-8")
+        run("brief", "--mode", "auto", expect=error)
+        assert path.read_text(encoding="utf-8") == bad
+
+
 def settings_checks(folder, plan, public, run, root):
-    defaults = {"count": 2, "model": "auto"}
+    defaults = {"count": 2, "model": "auto", "mode": "auto"}
     initial = run("settings")
     assert not initial["saved"] and initial["settings"] == defaults
+    assert initial["modes"] == ["auto", "confirm", "manual"]
     path = Path(initial["path"])
     assert path == folder / "codex-home" / "algobridge" / "settings.json"
+    audience = run("brief")
+    assert audience["level"] == "expert" and "Codeforces 3000+" in audience["assumption"]
+    assert audience["solver_mode"] == "auto" and audience["next_action"] == "review_and_run"
+    assert audience["calls"] == 0 and audience["model"] == "auto" and audience["planned"] == 2
+    assert not path.exists()
+    run("brief", "--model", "bad id", expect="model ID")
+    run("brief", "--count", "0", expect="1..8")
     run("settings", "set", expect="needs")
     for value in ("0", "9"):
         run("settings", "set", "--count", value, expect="1..8")
     run("settings", "set", "--model", "bad id", expect="model ID")
     assert not path.exists()
     run("settings", "set", "--count", "8")
+    saved = path.read_bytes()
+    once = run("brief", "--level", "standard", "--model", "fixture", "--count", "1")
+    assert once["level"] == "standard" and "Codeforces" not in once["assumption"]
+    assert once["model"] == "fixture" and once["planned"] == 1 and once["calls"] == 0
+    assert path.read_bytes() == saved and run("brief") == dict(audience, planned=8)
     assert run("solve", root)["planned"] == 8
     preview = run("solve", root, "--count", "1", "--model", "auto")
     assert preview["planned"] == 1 and preview["calls"] == 0
     assert run("settings", "show")["settings"]["count"] == 8
+    mode_checks(path, run, root)
     path.write_text('{"count": true, "model": "auto"}', encoding="utf-8")
     run("solve", root, expect="1..8")
     assert run("settings", "reset")["settings"] == defaults
@@ -96,6 +195,9 @@ def settings_checks(folder, plan, public, run, root):
     def fake(cmd, input, **kwargs):
         assert cmd[0:2] == ["fake-codex", "exec"]
         assert cmd[cmd.index("--model") + 1] == "fixture"
+        assert b"Codeforces" not in input and b"problem_setter_only" not in input
+        assert b"independent_review" not in input and b"unproven-limit" not in input
+        assert "下界证明" in input.decode()
         slot, = [s for s, hint in ab_solvers.FOCUS.items() if hint in input.decode()]
         calls.append(slot)
         answer = json.dumps(dict(code="print(1)", explanation="test"))
@@ -112,16 +214,27 @@ def settings_checks(folder, plan, public, run, root):
             ab_settings.update(count=7, model="hidden")
         assert ab_settings.effective() == defaults
         assert ab_settings.update(model="fixture") == dict(defaults, model="fixture")
-        for count in (1, 2, 8):
-            batch = folder / f"mock-{count}"
+        for count, mode in ((1, "auto"), (2, "auto"), (2, "confirm"), (8, "auto")):
+            batch = folder / f"mock-{count}-{mode}"
             batch.mkdir()
             (batch / "plan.json").write_bytes((root / "plan.json").read_bytes())
-            ab_settings.update(count=count)
+            ab_settings.update(count=count, mode=mode)
             args = SimpleNamespace(root=batch, action="solve", run=False, seconds=10,
-                                   model=None, count=None, sha256=plan["package_sha256"])
+                                   model=None, count=None, mode=None, confirmed=False, sha256=plan["package_sha256"])
             pre = arena.collect(args, plan, public)
             assert pre["planned"] == count and pre["model"] == "fixture"
             args.run, args.preview_sha256 = True, pre["preview_sha256"]
+            ab_settings.update(mode="manual")
+            with reject(ValueError, "manual mode"):
+                arena.collect(args, plan, public)
+            ab_settings.update(mode="auto" if mode == "confirm" else "confirm")
+            with reject(ValueError, "stale"):
+                arena.collect(args, plan, public)
+            ab_settings.update(mode=mode)
+            if mode == "confirm":
+                with reject(ValueError, "requires user approval"):
+                    arena.collect(args, plan, public)
+                args.confirmed = True
             ab_settings.update(count=3)
             with reject(ValueError, "stale"):
                 arena.collect(args, plan, public)
@@ -134,11 +247,17 @@ def settings_checks(folder, plan, public, run, root):
                 arena.collect(args, plan, public)
             assert not calls and not (batch / "answers").exists()
             catalog.return_value = models
+            if count == 1:
+                # An explicit one-off override must leave the user's saved mode intact.
+                ab_settings.update(mode="manual")
+                args.mode = "auto"
             actual = arena.collect(args, plan, public)
             assert actual["requested_model"] == "fixture" and actual["count"] == count
+            assert actual["solver_mode"] == mode and actual["mode"] == "solve"
             assert sorted(calls) == list(ab_solvers.SLOTS[:count])
             assert all(r["status"] == "submitted" for r in arena.submissions(batch, plan))
             assert ab_settings.effective()["count"] == 3
+            assert ab_settings.effective()["mode"] == ("manual" if count == 1 else mode)
             calls.clear()
     assert run("settings", "reset")["settings"] == defaults
 
@@ -169,6 +288,8 @@ def holdout_cases(): return ['79013\\n']
     assert preview["planned"] == 2 and preview["model"] == "auto"
     assert set(preview["public"]) == {"statement.md", "solve.md"}
     assert preview["public"]["statement.md"] == statement
+    reassessment_checks(folder, call, run)
+    assert run("solve", root) == preview and not (root / "answers").exists()
     settings_checks(folder, plan, preview["public"], run, root)
     fake_solvers(folder, preview["public"])
     run("solve", root, "--run", "--sha256", "0" * 64, expect="reviewed ZIP")
@@ -182,6 +303,7 @@ def holdout_cases(): return ['79013\\n']
     bad = b"n=int(input())\nprint(n*2 if n!=79013 else 0)\n"
     wrong.write_bytes(bad)
     other.write_bytes(b"n=int(input())\nprint(n+n)\n")
+    run("settings", "set", "--mode", "manual")
     legacy = run("import", root, good, wrong, good, other)
     assert legacy.pop("count") == 4
     (root / "submissions.json").write_text(json.dumps(legacy), encoding="utf-8")

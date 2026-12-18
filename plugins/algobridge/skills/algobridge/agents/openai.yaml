@@ -1,4 +1,4 @@
 interface:
   display_name: "AlgoBridge · 算法桥"
-  short_description: "从工程热点出题，按设置独立求解，比较正确性、耗时与峰值内存"
-  default_prompt: "用 $algobridge:algobridge 分析这个瓶颈，输出独立求解用的 ACM 题包、私有校验器和工程验收条件。"
+  short_description: "从工程热点出题，默认自动求解，可切换确认或手动模式"
+  default_prompt: "用 $algobridge:algobridge 优化这个瓶颈。按当前模式出题和求解，验解后比较耗时与峰值内存，说明推荐方案。"

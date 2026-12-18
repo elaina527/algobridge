@@ -19,9 +19,36 @@ python -X utf8 -B $ab --help
 
 当现成参数不足以解决瓶颈，需要 Codex 逐轮写新实现时，使用 [evolve.py 进行源码试验](source.md)。它只在新建副本内迁回和恢复一个目标文件，支持复用已有测量、成本分析、日志和报告。
 
-## 创建、校验与交接
+## 独立优化复审
+
+主会话在选题和准备停止优化前检查每个候选。用同目录的 `arena.py brief` 读取求解模式并提交本地证据。每个候选选一种数据来源，多条信号可重复传入 `--signal`。下例第二行和第三行是两种替代用法。
 
 ```powershell
+$arena = Join-Path $skillDir 'scripts/arena.py'
+python -X utf8 -B $arena brief --history cases/order/history.jsonl --signal hotspot
+python -X utf8 -B $arena brief --gains-pct 18 6 3 --signal repeated-work --signal unproven-limit
+```
+
+| 信号 | 依据 |
+|---|---|
+| `hotspot`、`scaling` | 代表性输入下仍占用可观时间，或随规模增长明显恶化。注明负载与测量范围。 |
+| `repeated-work` | 扫描、重算、复制或维护次数远超必需输出。区分内部步骤与外部约束。 |
+| `unproven-limit`、`requested` | 缺乏适用下界的极限判断，或用户明确点名复审。渐近下界不证明实际耗时最小。 |
+| `plateau` | 脚本根据最近两次可比改动自动识别，两次收益都严格小于 10%，含持平与退化。 |
+
+- `--history` 只读同一热点的可信[实验日志](history.md)，可加 `--expect-head`。核对哈希链和附件，按最新工程对照的主指标、方向、不变量和输入指纹分布取可比主指标改善中位数。相同计划只计最近一次，验解记录不计入。遇到失败、无有效指标或负载改变就中断连续计数。主会话仍需核实工作量、环境、输入和候选的可比性。
+- 没有合适的日志时，`--gains-pct` 按从旧到新的顺序传入每次独立改动的收益百分数。例中最近两次为 6% 和 3%。不可把同一改动的重复计时、复测或预估加速当成多次改动。没有可靠数字时只传已观察到的信号。
+- 查看 `independent_review.triggers` 和 `recommended`。命中任一项时复查可观察规则，确认计算热点、独立验解方法和预算后进入正常出题流程。阈值只用于选题，不改变验收门槛。复审结果保存在私有记录，禁止复制到公开题包。复审不启动模型，也不追加求解批次。
+
+## 创建、校验与交接
+
+起草题面前，主会话用同目录的 `arena.py brief` 查看出题对象、`solver_mode` 和 `next_action`。默认 `expert` 参照 Codeforces 3000+ 选手的推理能力。用户希望以简单可靠为先时加 `--level standard`。出题档位和求解模式相互独立。带上本批次指定的 `--mode`、`--model`、`--count`。命令仅读取本地偏好，不查询模型目录、保存设置或启动求解。返回的 `model` 是计划值，`auto` 不代表具体模型。出题后按[求解预览](arena.md)执行。
+
+把选择和依据填入 `private.md`，不要把 `brief` 输出贴进题面。例如对连续索敌，先问实际允许一次看到整帧的位置，还是每次操作只知道当时的位置。两者允许的算法不同。使用真实的更新与查询比例比较总开销，再用单独的合法压力输入检验退化情况。
+
+```powershell
+$arena = Join-Path $skillDir 'scripts/arena.py'
+python -X utf8 -B $arena brief
 python -X utf8 -B $ab new cases/order
 # 填完三个文件后再执行下面的命令
 python -X utf8 -B $ab verify cases/order --rounds 100
@@ -30,6 +57,7 @@ $handoff
 ```
 
 - `new` 创建新目录，拒绝覆盖已有目录。私有文件 `private.md` 负责记录工程证据和取舍。选择用户认可的私有工作位置，不要把敏感信息放进公开仓库。
+- `[[AB_OPTIMIZATION_GOAL]]` 写清正确性前提、优化指标和计量范围。例如“逐次输出须完全一致。在给定内存上限内，尽量降低处理整段操作的总耗时，包括初始化与所有更新。”没有实测依据时不要编造毫秒门槛。不要指定数据结构、透露原方案或标注求解者水平。
 - `statement.md` 使用从 1 连续编号的二至四级标题，例如 `## 样例 1` 或 `### Sample 2`。每节恰有两个三反引号代码块，分别给出输入、输出。样例之后不要再追加无关代码块。
 - `oracle.py` 必须是本地可信代码。实现 `random_case(seed) -> str` 和 `oracle(data)`。前者返回单组输入文本，后者返回非空输出字符串、整数或扁平 token 列表或元组。按空白切分后精确比较。交互题、多解题或浮点误差题要先设计确定性校验方式或专用判题器。
 - 无候选的 `verify` 对照题面样例，检查相同种子生成和模拟是否可复现。若某些样例太大，在校验器实现 `sample_answer(i, data)`，对大样例走独立推导，小样例转交 `oracle`。模拟器应主动拒绝超界输入，脚本不会限制可信校验器本身的运行时间。

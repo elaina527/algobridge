@@ -24,15 +24,23 @@ For Python, use `--lang py` and omit `--cxx`. Add `--real` for trusted private r
 
 ## 2. Choose one way to collect solutions
 
-**Online solvers**
+**Choose the next action from the preview**
 
-Review both public texts and check `planned`, `model` and `timeout_s`. For a one-time override, set `$options = @('--count', '1', '--model', 'auto', '--seconds', '300')` before previewing. Include only the options requested. Run the following command once authorization covers this problem and the previewed number of calls. Honor existing authorization. Do not retry or replace failed solvers automatically.
+For one-off options set `$options` before previewing, for example `@('--mode', 'confirm', '--count', '1')`. Include only requested overrides. Review both public texts, `solver_mode`, `planned`, `model`, `timeout_s` and the total budget. Prepare and preview each problem separately and add up the calls. Stop here for preview-only requests.
+
+| Mode | `next_action` | Main session |
+|---|---|---|
+| Automatic `auto` (default) | `review_and_run` | Check privacy and usage, run the command below directly, then review, verify and rank submissions. |
+| Confirm `confirm` | `ask_user` | Show public texts, model and call counts. Ask for approval. Append `--confirmed` to the command below only after the user approves this preview. |
+| Manual `manual` | `handoff` | `planned=0`. Skip online execution. Deliver `public.zip` and import submissions offline. For package-only tasks, `bridge.py pack` also works. |
+
+**Online execution**　The main session takes the next step automatically in auto mode. The preview command alone always starts zero solvers. Run at most one batch per directory. Never retry or replace failed solvers automatically.
 
 ```powershell
 python -X utf8 -B $arena solve $run @options --run --sha256 $plan.package_sha256 --preview-sha256 $preview.preview_sha256
 ```
 
-Use identical options for preview and execution. If the public ZIP, prompt, count, model option or timeout changes, preview again and check that authorization still applies. `auto` pins the choice to follow the default, which can change. Older commands that supplied only the ZIP hash need the preview hash too.
+Use identical options for preview and execution. If the public ZIP, prompt, mode, count, model option or timeout changes, preview again and follow the new action. Approval covers only the reviewed batch. Never use `--mode auto` to circumvent the user's chosen mode. `--model auto` selects the CLI default independently. Regenerate preview hashes after upgrading.
 
 A signed-in [Codex CLI](https://developers.openai.com/codex/noninteractive/) with the required flags must be on PATH. This workflow was tested with 0.178.0-alpha.5. Each solver starts a fresh `codex exec` process in a temporary working directory with `--ephemeral`, `--ignore-user-config`, a read-only sandbox and structured output. No solver resumes the parent thread or sees other solutions. Slots A–H share a statement and focus respectively on provability, runtime, memory, representation, worst-case behavior, reuse, counterexamples and locality. Beyond general instructions, language and output format, the CLI receives only `statement.md` and `solve.md`.
 

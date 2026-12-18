@@ -19,9 +19,36 @@ Use `history.py` in the same directory to retain hypotheses, failure reasons and
 
 When parameter changes are insufficient and Codex needs to write a new implementation each round, use [source experiments with evolve.py](source.en.md). It applies and restores a single target file within a new project copy and reuses the measurement, cost analysis, journal and reporting workflows.
 
-## Create, check and hand off a case
+## Independent optimization review
+
+When selecting problems and before stopping optimization, assess each candidate with `arena.py brief`. Use one source of local measurements per candidate and repeat `--signal` as needed. The last two commands below are alternatives.
 
 ```powershell
+$arena = Join-Path $skillDir 'scripts/arena.py'
+python -X utf8 -B $arena brief --history cases/order/history.jsonl --signal hotspot
+python -X utf8 -B $arena brief --gains-pct 18 6 3 --signal repeated-work --signal unproven-limit
+```
+
+| Signal | Evidence |
+|---|---|
+| `hotspot`, `scaling` | Substantial time remaining under representative loads or sharp growth with input size. Document workloads and measurement scope. |
+| `repeated-work` | Scans, recomputation, copying or maintenance far beyond the required outputs. Separate private steps from observable constraints. |
+| `unproven-limit`, `requested` | A claim of optimality lacking a relevant lower bound or an explicit user request. An asymptotic lower bound alone cannot establish minimum wall time. |
+| `plateau` | Computed automatically when both latest comparable changes improved the metric by strictly less than 10% each, including flat or negative gains. |
+
+- Supply a trusted [journal](history.en.md) for one hotspot with `--history` and optionally pin it with `--expect-head`. The reader checks the hash chain and attachments. It compares median primary gains across matching metrics, directions, invariants and workload fingerprint distributions. Only the latest occurrence of each plan counts. Verification entries are ignored. A failure, missing metric or workload change ends the streak. The main session still checks the workload, environment, inputs and candidate identity.
+- Without a suitable journal, pass verified percentage gains oldest first with `--gains-pct`. The last two changes in the example improved by 6% and 3%. Never count repeated timings, retests or projections as separate changes. With no reliable measurements, supply only observed signals.
+- Inspect `independent_review.triggers` and `recommended`. Any trigger calls for reviewing observable requirements. Once a computational bottleneck, independent checks and budget are established, use the normal problem workflow. This threshold only affects selection. Keep the result in private notes and out of the public package. The check starts no models and adds no batches.
+
+## Create, check and hand off a case
+
+Before drafting, the main session runs `arena.py brief` to review the intended audience, `solver_mode` and `next_action`. The default `expert` level assumes the reasoning skills of a Codeforces 3000+ competitor. Use `--level standard` when simplicity and reliability take priority. The level and solving mode are independent. Pass any one-off `--mode`, `--model` and `--count` for this batch. This command reads local preferences without querying the model catalog, saving settings or starting a solver. The returned `model` is a plan. The actual model behind `auto` is unknown. Follow the [solver preview](arena.en.md) after drafting.
+
+Record the choice and rationale in `private.md`. Keep the brief out of the public statement. For repeated target selection, check whether all positions are available together for the frame or only at the time of each operation. That distinction changes which algorithms are valid. Compare total costs at the observed update/query ratio and test degradation separately on valid stress inputs.
+
+```powershell
+$arena = Join-Path $skillDir 'scripts/arena.py'
+python -X utf8 -B $arena brief
 python -X utf8 -B $ab new cases/order
 # Complete the three files before running the following commands.
 python -X utf8 -B $ab verify cases/order --rounds 100
@@ -30,6 +57,7 @@ $handoff
 ```
 
 - `new` creates a new directory and refuses to overwrite an existing one. Keep project evidence and decisions in `private.md` in a user-approved private location outside public repositories.
+- Fill `[[AB_OPTIMIZATION_GOAL]]` with the correctness condition, metric and costs included. For example, “Produce every output exactly. Within the given memory limit, minimize total time over the full sequence, including initialization and all updates.” Avoid invented time thresholds, prescribed data structures, baseline details and solver levels.
 - In `statement.md`, number sample headings consecutively from 1 using heading levels 2–4, such as `## Sample 1` and `### Sample 2`. Each sample section needs exactly two triple-backtick blocks, input then output. Avoid unrelated code blocks after the samples.
 - Use trusted local code in `oracle.py`. Implement `random_case(seed) -> str` for the text of one input and `oracle(data)` for a nonempty output string, an integer or a flat list or tuple of tokens. Comparison splits on whitespace and checks tokens exactly. Interactive problems, multiple valid answers and floating-point tolerances require a deterministic check or a custom judge.
 - Without a candidate, `verify` checks the statement samples and tests whether generation and simulation reproduce the same results for the same seed. For large samples, implement `sample_answer(i, data)` to derive their answers independently and delegate small samples to `oracle`. Reject out-of-range inputs inside the simulator. The trusted checker has no execution timeout.

@@ -24,13 +24,21 @@ $preview | ConvertTo-Json -Depth 5
 
 ## 2. 只选一种收集方式
 
-**在线求解**　先审阅预览中的两份公开文本，并核对 `planned`、`model` 和 `timeout_s`。若只改本次参数，在预览前设置 `$options = @('--count', '1', '--model', 'auto', '--seconds', '300')`，只传明确指定的选项。取得覆盖本题及预览次数的授权后，再运行以下命令。沿用已给的授权，不自动补发或重试。
+**按预览决定下一步**　若用户指定本次参数，在预览前设置 `$options`，例如 `@('--mode', 'confirm', '--count', '1')`。只传明确指定的选项。主会话审阅两份公开文本，核对 `solver_mode`、`planned`、`model`、`timeout_s` 和本次总预算。多题按题分别准备和预览，合计调用量。任务只要求预览时到此为止。
+
+| 模式 | `next_action` | 主会话的操作 |
+|---|---|---|
+| 自动 `auto`（默认） | `review_and_run` | 完成脱敏和预算检查后直接执行下方命令，继续源码审阅、验解和排名。 |
+| 确认 `confirm` | `ask_user` | 主动展示公开内容、模型与调用量，询问是否发送。得到覆盖本批预览的确认后，在下方命令末尾加 `--confirmed`，否则不执行。 |
+| 手动 `manual` | `handoff` | `planned=0`，不运行下方命令。交付 `public.zip`，收到源码后走离线导入。只要题包时也可直接使用 `bridge.py pack`。 |
+
+**在线执行**　自动模式由主会话接续执行，单独运行预览命令始终零调用。每个目录仅发一批，不自动补发或重试。
 
 ```powershell
 python -X utf8 -B $arena solve $run @options --run --sha256 $plan.package_sha256 --preview-sha256 $preview.preview_sha256
 ```
 
-预览与执行须使用相同参数。公开 ZIP、提示、数量、模型参数或超时变化时，先重新预览并检查授权范围。`auto` 只固定跟随默认值的选择。旧版仅带 ZIP 指纹的命令不能直接执行。
+预览与执行须使用相同参数。公开 ZIP、提示、模式、数量、模型参数或超时变化时，重新预览并按新预览处理。确认仅覆盖已核对的批次。不要通过 `--mode auto` 跳过用户选择的确认或手动模式。`--model auto` 仅指定跟随 CLI 默认模型。升级后重新生成预览指纹。
 
 需要 PATH 中有已登录且支持对应参数的 [Codex CLI](https://developers.openai.com/codex/noninteractive/)。在 0.178.0-alpha.5 验证过。每路调用一个全新的 `codex exec`，使用临时工作目录、`--ephemeral`、`--ignore-user-config`、只读沙箱和结构化输出。不恢复父线程或共享其他答案。按 A–H 顺序使用相同题面，分别侧重可证明性、耗时、内存、数据表示、最坏情况、复用、反例和局部性。除通用提示、语言和输出格式约束外，仅向 CLI 传入 `statement.md` 和 `solve.md`。
 

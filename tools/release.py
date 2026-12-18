@@ -21,7 +21,7 @@ SKILL_FILES = {
       for suffix in (".md", ".en.md")),
     *("scripts/" + f + ".py" for f in """
         ab_bench ab_case ab_compare ab_cost ab_lock ab_runtime ab_session ab_solvers ab_stats ab_suite ab_tools
-        ab_settings arena arena_checks
+        ab_reassessment ab_settings arena arena_checks
         ab_verify bridge evolve handoff history offline_verify portable portable_checks
         report search_checks selftest soak source_checks tune
     """.split()),

@@ -2,7 +2,7 @@
 
 [简体中文](SKILL.md)
 
-Use `$algobridge:settings` in a Codex conversation to view the default number of independent solvers, list available models, change the shared solver model or restore the defaults. This entry point manages only AlgoBridge preferences.
+Use `$algobridge:settings` to switch between automatic (default), confirm and manual solving, change the number of solvers, list available models, select a shared model or restore defaults. For mode-only changes, pass only `--mode` to preserve other preferences.
 
 Follow the [settings guide](../algobridge/references/settings.en.md) from the same plugin. Resolve `../algobridge/scripts/arena.py` relative to this directory. Avoid mixing files from other installations.
 

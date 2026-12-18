@@ -9,6 +9,7 @@ from pathlib import Path
 from statistics import median
 from types import SimpleNamespace
 
+import ab_reassessment
 from ab_compare import compare
 from ab_lock import exclusive
 from ab_runtime import digest, parse_json, read_json
@@ -231,6 +232,18 @@ def append(log, args, prepare=None):
         return {"status": "appended", "count": row["seq"], "head": row["sha256"], "entry": row}
 
 
+def check_journal(log, expected, signals=()):
+    """Verify the journal before considering any private optimization evidence."""
+    if log.is_symlink():
+        raise ValueError("journal must not be a symlink")
+    log = log.resolve(strict=True)
+    entries, head = read_chain(log, True, expected)
+    plans = [plan_link(log.parent, row) for row in entries if row["summary"]["action"] == "compare"]
+    gains = ab_reassessment.recent_attempts(log, entries, plans)
+    return dict(status="checked", count=len(entries), head=head, plans=plans,
+                independent_review=ab_reassessment.assess(gains, signals, head))
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     commands = cli.add_subparsers(dest="command", required=True)
@@ -252,15 +265,11 @@ def main():
         log = args.log.absolute().resolve()
         if args.command == "add":
             result = append(log, args)
+        elif args.command == "check":
+            result = check_journal(log, args.expect_head)
         else:
-            entries, head = read_chain(log, args.command == "check", args.expect_head)
-            result = {"status": "checked" if args.command == "check" else "read",
-                      "count": len(entries), "head": head}
-            if args.command == "show":
-                result["entries"] = entries
-            else:
-                result["plans"] = [plan_link(log.parent, row) for row in entries
-                                   if row["summary"]["action"] == "compare"]
+            entries, head = read_chain(log, False, args.expect_head)
+            result = {"status": "read", "count": len(entries), "head": head, "entries": entries}
         print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
         return 0
     except Exception as err:

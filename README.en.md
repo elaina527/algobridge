@@ -10,21 +10,53 @@ AlgoBridge ships two Codex skills and Python 3.9+ standard-library tools. Verify
 
 ## Independent solutions
 
-[Install the stable release](#install-locally), open a new Codex chat in your project and try the following prompt.
+In development version 1.3.0, try `$algobridge:algobridge Optimize this bottleneck`. Solving is automatic by default. You can [switch modes in chat](#choose-a-solving-mode) or request an [independent optimization review](#independent-optimization-review).
+
+For [stable release v1.0.0](#install-locally), open a new Codex chat in your project and try the following prompt.
 
 > $algobridge:algobridge Find a computational bottleneck. Show me the public problem and solver brief first. Once approved, run independent Codex sessions using my AlgoBridge defaults, review the sources and check them against one frozen suite. Rank correct solutions by elapsed time and peak memory. Explain your choice and leave the project untouched.
 
 Only `arena.py solve --run` starts the online CLI sessions. It requires a signed-in Codex CLI and consumes model usage. Each session gets a separate temporary directory and the same public problem, with a different optimization focus. Independent sessions can produce similar algorithms. The local coordinator checks reviewed submissions, excludes duplicates and failures, measures accepted solutions sequentially and records a choice or abstention. To avoid model calls, ask for offline import of 1–8 existing files. See the [workflow](plugins/algobridge/skills/algobridge/references/arena.en.md) for commands.
+
+## Independent optimization review
+
+**Development version 1.3.0** reconsiders code the main session wrote, tuned or ruled out when selecting problems and before stopping optimization. You can also request a review directly.
+
+> $algobridge:algobridge Independently review hotspots previously thought to be optimal. Rebuild the problem from the real inputs and required results, use the current mode and compare with the original implementation.
+
+Suppose global subscribers must receive events in registration order. Asking for a faster loop that inserts a subscriber into every topic already dictates an algorithm. Instead, specify the observable behavior of registration, cancellation, dispatch and callbacks. Measure time and memory over complete operation sequences to see whether work moved from registration into dispatch.
+
+The main session checks remaining hotspots, scaling, repeated work and unsupported claims of optimality. Two consecutive comparable changes with gains below 10% each also trigger review. The threshold only affects problem selection. Original implementations, failed approaches and triggers stay private. Reviews use the current mode and budget without starting an extra batch. See [review signals and private journals](plugins/algobridge/skills/algobridge/references/commands.en.md#independent-optimization-review).
+
+## Choose a solving mode
+
+**Automatic solving is the default from development version 1.2.0 onward**, including upgrades from count/model-only settings. Online solving consumes model usage. At the default of two calls per problem, three problems use six calls. Stable v1.0.0 does not include the mode switch.
+
+| In a Codex chat | Behavior on subsequent optimization requests |
+|---|---|
+| `$algobridge:settings Switch to automatic mode` | The main session checks the sanitized text and budget, starts solvers, reviews, verifies and ranks solutions. |
+| `$algobridge:settings Switch to confirm mode` | Show the public texts, model and call count and ask for approval before sending each batch. |
+| `$algobridge:settings Switch to manual mode` | Deliver the ZIP for separate solving and import answers offline. |
+
+The mode persists across chats. “Only prepare a package this time,” “wait for my approval” and “solve automatically this time” apply to one request. Previews, settings changes and verification of existing submissions start no solvers. Automatic solving never implies permission to edit the original project.
 
 ## Configure solvers in Codex
 
 Open a new chat and use `$algobridge:settings Show my settings and available models`. Choose 1–8 independent solvers and a shared model ID from the current CLI list. Defaults are **2 solvers** and **auto**. Auto lets the isolated CLI pick its default, which may differ from the main chat model.
 
 - `$algobridge:settings Use 3 solvers by default` saves just the count.
-- `$algobridge:settings Reset to defaults` restores both fields.
+- `$algobridge:settings Reset to defaults` restores all defaults, including automatic mode in 1.2.0.
 - `$algobridge:algobridge Preview this problem with just 1 solver this time` keeps your saved preferences.
 
 Settings persist across projects and upgrades in `$CODEX_HOME/algobridge/settings.json` (normally `~/.codex/algobridge/settings.json`). They leave global Codex configuration unchanged. Saving or previewing settings starts no solver. Live runs require both the reviewed ZIP and preview hashes. See the [settings guide](plugins/algobridge/skills/algobridge/references/settings.en.md).
+
+## Who will solve the problem?
+
+Since development version 1.1.0, AlgoBridge assumes an expert solver by default, using a Codeforces 3000+ competitor as a reference. The main session checks whether a simplified problem would hide useful structure. This assumption assigns no rating to the selected model or difficulty target to the problem. Independent solvers can only read the public text and cannot compile or test their code.
+
+Consider a frame with 2,000 enemies and 300 queries. Scanning 2,000 points answers a single nearest-neighbor query. Repeating that scan costs 600,000 distance checks per frame. If queries share one snapshot, the statement should let the solver exploit that fact. If enemies move between queries, preserve the update order and count maintenance costs. Compare the actual cost of the whole frame.
+
+The main session reads a [private brief](plugins/algobridge/skills/algobridge/references/commands.en.md#create-check-and-hand-off-a-case) before drafting. To prioritize simplicity, say `$algobridge:algobridge Use standard mode for this problem and preserve the real workload and edge cases`. The level guides the formulation for this case only. Solver model, call count and public instructions stay unchanged.
 
 ## Godot target selection
 
@@ -144,7 +176,7 @@ Start with the [main skill](plugins/algobridge/skills/algobridge/SKILL.en.md) or
 
 | Task | English guide |
 | --- | --- |
-| Choose a solver count and model, override once or reset | [Settings](plugins/algobridge/skills/algobridge/references/settings.en.md) |
+| Choose a mode, solver count and model, override once or reset | [Settings](plugins/algobridge/skills/algobridge/references/settings.en.md) |
 | Collect solutions, review them, rank results and record a decision | [Independent solvers](plugins/algobridge/skills/algobridge/references/arena.en.md) |
 | Create cases, inspect source, verify and compare | [Local commands](plugins/algobridge/skills/algobridge/references/commands.en.md) |
 | Freeze cases, reserve a holdout and estimate measurement noise | [Experiments](plugins/algobridge/skills/algobridge/references/experiments.en.md) |

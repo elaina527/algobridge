@@ -12,7 +12,8 @@ from ab_lock import exclusive
 from ab_runtime import read_json
 from ab_solvers import SLOTS, solver_env
 
-DEFAULTS = {"count": 2, "model": "auto"}
+MODES = ("auto", "confirm", "manual")
+DEFAULTS = {"count": 2, "model": "auto", "mode": "auto"}
 
 
 def settings_path():
@@ -36,19 +37,28 @@ def validate(config):
         raise ValueError(f"count must be 1..{len(SLOTS)}")
     if not valid_model(config["model"]):
         raise ValueError("use a Codex model ID or auto")
+    if config["mode"] not in MODES:
+        raise ValueError("mode must be auto, confirm or manual")
     return config
 
 
 def read(path):
-    return validate(read_json(path)) if path.exists() else DEFAULTS.copy()
+    if not path.exists():
+        return DEFAULTS.copy()
+    config = read_json(path)
+    if isinstance(config, dict) and config.keys() == {"count", "model"}:
+        config["mode"] = DEFAULTS["mode"]
+    return validate(config)
 
 
-def effective(count=None, model=None):
+def effective(count=None, model=None, mode=None):
     config = read(settings_path())
     if count is not None:
         config["count"] = count
     if model is not None:
         config["model"] = model
+    if mode is not None:
+        config["mode"] = mode
     return validate(config)
 
 
@@ -119,16 +129,19 @@ def require_available(model):
         raise ValueError("model unavailable, use settings models to choose a visible ID or auto")
 
 
-def update(count=None, model=None, reset=False):
-    if not reset and count is None and model is None:
-        raise ValueError("settings set needs --count or --model")
+def update(count=None, model=None, reset=False, *, mode=None):
+    if not reset and count is None and model is None and mode is None:
+        raise ValueError("settings set needs --count, --model or --mode")
     if model is not None:
         validate(dict(DEFAULTS, model=model))
         require_available(model)
     path = settings_path()
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     with exclusive(path.with_suffix(".lock")):
-        config = DEFAULTS.copy() if reset else effective(count, model)
+        config = DEFAULTS.copy() if reset else effective(count, model, mode)
+        # Older versions accept exactly two keys. Keep the default and reset readable there.
+        if config["mode"] == DEFAULTS["mode"]:
+            del config["mode"]
         temp = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
         tmp = Path(temp.name)
         try:
@@ -147,10 +160,11 @@ def options(subs):
     commands = settings.add_subparsers(dest="command")
     commands.add_parser("show", help="show user defaults without starting Codex")
     commands.add_parser("models", help="list visible Codex models without sending a prompt")
-    commands.add_parser("reset", help="restore two solvers and the default Codex CLI model")
+    commands.add_parser("reset", help="restore automatic solving, two solvers and the Codex CLI default model")
     change = commands.add_parser("set", help="save only specified fields")
     change.add_argument("--count", type=int)
     change.add_argument("--model")
+    change.add_argument("--mode", choices=MODES, help="default solver workflow")
 
 
 def handle(args):
@@ -159,8 +173,8 @@ def handle(args):
     if args.command == "reset":
         config = update(reset=True)
     elif args.command == "set":
-        config = update(args.count, args.model)
+        config = update(args.count, args.model, mode=args.mode)
     else:
         config = effective()
     return dict(settings=config, path=str(settings_path()), saved=settings_path().exists(),
-                min_count=1, max_count=len(SLOTS), calls=0)
+                min_count=1, max_count=len(SLOTS), modes=MODES, calls=0)

@@ -11,11 +11,47 @@ import zipfile
 sys.dont_write_bytecode = True
 from ab_case import ASSETS, pack
 from ab_runtime import digest, parse_json, read_json
+import ab_reassessment
 import ab_settings
+import history
 from ab_solvers import SLOTS, dispatch, prompt, save
 from ab_suite import compiler_path, identity
 
 BRIDGE = Path(__file__).resolve().with_name("bridge.py")
+
+AUDIENCES = {
+    "expert": "按 Codeforces 3000+ 选手的推理能力构思。可期待求解者自行发现隐藏结构、组合算法并证明复杂度。",
+    "standard": "以清晰、易证明和易实现为先。优先选能完整复现瓶颈的最小问题，保留所有影响正确性和成本的规则。",
+}
+
+
+def solver_plan(args):
+    """Resolve the same one-off choices for the author, preview and dispatch."""
+    config = ab_settings.effective(args.count, args.model, args.mode)
+    mode = config["mode"]
+    action = {"auto": "review_and_run", "confirm": "ask_user", "manual": "handoff"}[mode]
+    return dict(solver_mode=mode, next_action=action, model=config["model"],
+                planned=0 if mode == "manual" else config["count"])
+
+
+def brief(args):
+    """Read-only guidance for the problem setter. Keep it out of the public package."""
+    if args.history is not None:
+        review = history.check_journal(args.history, args.expect_head, args.signal)["independent_review"]
+    elif args.expect_head is not None:
+        raise ValueError("--expect-head requires --history")
+    else:
+        review = ab_reassessment.assess(args.gains_pct or [], args.signal)
+    return dict(
+        audience="problem_setter_only", level=args.level, assumption=AUDIENCES[args.level],
+        **solver_plan(args), calls=0,
+        independent_review=review,
+        scope="仅为出题假设，不代表模型实测分数或题目目标难度。独立会话只能读公开文本，不能编译或运行测试。",
+        questions=[
+            "朴素方案在典型负载和峰值下各做多少工作？要改善哪项指标？",
+            "哪些简化会抹掉瓶颈？哪些顺序、状态和输出必须保留，哪些实现细节可以放开？",
+            "用什么合法负载区分解法？计入预处理、维护、查询和内存，分开记录真实规模与放大压力。"
+        ])
 
 
 def write(path, data):
@@ -88,22 +124,28 @@ def collect(args, plan, public):
     if args.action == "solve":
         if not 1 <= args.seconds <= 3600:
             raise ValueError("use 1..3600 seconds")
-        settings = ab_settings.effective(args.count, args.model)
-        count = settings["count"]
-        preview = dict(planned=count, model=settings["model"], package_sha256=plan["package_sha256"],
+        settings = solver_plan(args)
+        count, mode = settings["planned"], settings["solver_mode"]
+        preview = dict(**settings, package_sha256=plan["package_sha256"],
                        language=plan["language"], timeout_s=args.seconds,
                        prompts={s: digest(prompt(s, plan["language"], public).encode())
                                 for s in SLOTS[:count]})
         pin = digest(json.dumps(preview, sort_keys=True).encode())
         if not args.run:
+            if args.confirmed:
+                raise ValueError("--confirmed is only valid with --run")
             return dict(status="preview", calls=0, public=public, preview_sha256=pin, **preview)
+        if mode == "manual":
+            raise ValueError("manual mode disables online solving, hand off public.zip or import sources")
         if args.sha256 != plan["package_sha256"]:
             raise ValueError("supply the reviewed ZIP --sha256")
         if args.preview_sha256 != pin:
-            raise ValueError("missing or stale --preview-sha256, preview the count and model again")
+            raise ValueError("missing or stale --preview-sha256, preview the mode, count and model again")
+        if mode == "confirm" and not args.confirmed:
+            raise ValueError("confirm mode requires user approval of this preview before --run --confirmed")
         ab_settings.require_available(settings["model"])
-        rows = dispatch(directory, plan["language"], public, args.seconds, **settings)
-        metadata.update(requested_model=settings["model"], preview_sha256=pin)
+        rows = dispatch(directory, plan["language"], public, args.seconds, count=count, model=settings["model"])
+        metadata.update(requested_model=settings["model"], solver_mode=mode, preview_sha256=pin)
     else:
         if not 1 <= len(args.sources) <= len(SLOTS) or any(
                 p.suffix != "." + plan["language"] for p in args.sources):
@@ -269,10 +311,20 @@ def decide(args, plan, entries):
     return result
 
 
+def solver_options(parser):
+    parser.add_argument("--mode", choices=ab_settings.MODES, help="override the solver workflow for this batch")
+    parser.add_argument("--count", type=int, help="override solver count for this batch (1..8)")
+    parser.add_argument("--model", help="override Codex model for this batch, or auto")
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     subs = cli.add_subparsers(dest="action", required=True)
     ab_settings.options(subs)
+    p = subs.add_parser("brief", help="show private guidance before drafting a problem, without starting Codex")
+    p.add_argument("--level", choices=AUDIENCES, default="expert", help="assumed audience for this case")
+    ab_reassessment.options(p)
+    solver_options(p)
     p = subs.add_parser("prepare", help="pin a reviewed local case and create a public ZIP")
     p.add_argument("case", type=Path)
     p.add_argument("--out", type=Path, required=True)
@@ -286,9 +338,9 @@ def main():
         p = subs.add_parser(name)
         p.add_argument("root", type=Path)
         if name == "solve":
-            p.add_argument("--run", action="store_true", help="authorize the previewed Codex invocations")
-            p.add_argument("--count", type=int, help="override solver count for this batch (1..8)")
-            p.add_argument("--model", help="override Codex model for this batch, or auto")
+            solver_options(p)
+            p.add_argument("--run", action="store_true", help="execute the reviewed preview")
+            p.add_argument("--confirmed", action="store_true", help="user approved this preview in confirm mode")
             p.add_argument("--preview-sha256", help="reviewed preview digest, required with --run")
             p.add_argument("--seconds", type=int, default=300)
             p.add_argument("--sha256", help="reviewed public ZIP digest")
@@ -307,6 +359,8 @@ def main():
     args = cli.parse_args()
     if args.action == "settings":
         return ab_settings.handle(args)
+    if args.action == "brief":
+        return brief(args)
     if args.action == "prepare":
         return prepare(args)
     args.root = args.root.resolve(strict=True)

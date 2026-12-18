@@ -2,8 +2,21 @@
 
 [简体中文](CHANGELOG.md)
 
-## 1.0.1 · Unreleased
+## 1.3.0 · Unreleased
 
+- Added independent optimization review at problem selection and before stopping optimization. Check remaining hotspots, small gains, scaling, repeated work and unsupported claims of optimality within the existing mode and solver budget.
+- `arena.py brief` accepts checked private journals or gains from comparable changes. It flags two consecutive improvements below 10% each. Prior implementations and optimization history remain local.
+- Online solver prompts now ask about necessary work and lower bounds. Regenerate online previews after upgrading. Existing packages, frozen suites and verification results remain usable.
+
+## 1.2.0 · Development build
+
+- Automatic solving is the default for AlgoBridge optimization requests. The main session reviews the sanitized text and budget, starts independent solvers, then reviews, verifies and ranks submissions. Online solving consumes model usage. Package-only tasks, previews and offline work start no solvers.
+- Added `settings set --mode auto|confirm|manual`. Legacy preferences preserve their count and model and default to automatic mode. One-off overrides are supported. Mode changes invalidate previews. Confirm mode requires `--confirmed` after batch approval. Manual mode blocks online execution.
+
+## 1.1.0 · Development build
+
+- Added a private `arena.py brief` for the main session. Review the planned model, count and assumed solver level before drafting. Expert mode uses Codeforces 3000+ as a reference. Use `--level standard` for a single case. Levels guide problem design without rating models or changing solver parameters.
+- The private template now records baseline work, easily lost structure and workloads that distinguish solutions. New statements include an optimization goal. Existing packages and frozen verification fingerprints are unaffected.
 - Updated the plugin manifest, installation commands, download links and CI links to use [elaina527/algobridge](https://github.com/elaina527/algobridge). Stable installs remain pinned to `v1.0.0`.
 
 ## 1.0.0 · First stable release

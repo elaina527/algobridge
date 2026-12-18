@@ -31,8 +31,10 @@ python -X utf8 -B $hist add $log --hypothesis '按区间结算降低回放开销
 ```powershell
 python -X utf8 -B $hist show $log
 $checked = python -X utf8 -B $hist check $log | ConvertFrom-Json
-if ($LASTEXITCODE -eq 0) { $checked.head; $checked.plans }
+if ($LASTEXITCODE -eq 0) { $checked.head; $checked.plans; $checked.independent_review }
 ```
+
+`check` 同时返回[独立优化复审](commands.md#独立优化复审)建议。若 `independent_review.triggers` 含 `plateau`，先核对最近两次改动是否针对同一热点、负载和目标，再结合剩余耗时决定是否重新出题。该建议不改变原判定、不启动求解。仅凭日志无法判断原实现是否最优。
 
 - `show` 只验证日志格式、顺序和哈希链，附件丢失时仍可回看。`check` 另逐个复查报告与附件字节。`add` 通过同名 `.guard` 文件加系统独占锁，检查后追加一行，已有记录不改写。进程退出时系统释放锁，保留空的 `.guard` 文件。旧版遗留的 `.lock` 仍会阻止写入。
 - 源码试验由 `evolve.py` 在写入前登记完整记录。中断时按[中断恢复](source.md#中断恢复)核对并补写。单独执行的 `history.py add` 和参数搜索没有这份登记。出现不完整记录时，先确认没有其他写入者，保留现场，从可信副本恢复。不要直接修改或截断日志。

@@ -31,8 +31,10 @@ If a live report contains `recording`, all three decisions require the correspon
 ```powershell
 python -X utf8 -B $hist show $log
 $checked = python -X utf8 -B $hist check $log | ConvertFrom-Json
-if ($LASTEXITCODE -eq 0) { $checked.head; $checked.plans }
+if ($LASTEXITCODE -eq 0) { $checked.head; $checked.plans; $checked.independent_review }
 ```
+
+`check` also returns an [independent optimization review recommendation](commands.en.md#independent-optimization-review). When `independent_review.triggers` includes `plateau`, confirm that both changes target the same hotspot, workload and objective. Consider the remaining cost before preparing a new problem. The recommendation leaves verdicts intact and starts no solvers. The journal alone cannot establish optimality.
 
 - **Journal integrity.** `show` validates format, sequence and the hash chain, so history remains readable if attachments go missing. `check` also verifies the bytes of every report and attachment. `add` takes an exclusive OS lock on a matching `.guard` file, validates the history and appends one line. Existing entries remain intact. Process exit releases the lock and leaves the empty `.guard` file in place. A legacy `.lock` still blocks writes.
 - **Interrupted writes.** For source experiments, `evolve.py` stages the full entry before writing. Follow [interruption recovery](source.en.md#interruption-recovery) to verify and complete it. A standalone `history.py add` or parameter search has no such staged record. For a partial entry, first establish that no writer remains, preserve the evidence and restore a trusted copy. Never edit or truncate the journal directly.
